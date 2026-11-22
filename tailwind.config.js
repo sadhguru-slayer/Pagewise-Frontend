@@ -6,6 +6,9 @@ module.exports = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        display: ['var(--font-newsreader)', 'Georgia', 'serif'],
+      },
       colors: {
         accent: '#4ECDC4',
         accentDark: '#3B9B95',
