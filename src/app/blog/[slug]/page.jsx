@@ -193,7 +193,7 @@ export default async function BlogPostDetailPage({ params }) {
             Apply these principles to your own resume in PageWise Studio
           </h3>
           <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-xl">
-            Test your document against real-time A4 boundaries and evaluate keywords against your target job description. Free vector PDF and Word (.docx) export with zero watermarks.
+            Test your document against real-time A4 boundaries and evaluate keywords against your target job description. Free vector PDF, PNG, and HTML export with zero watermarks.
           </p>
           <div className="pt-2 flex flex-wrap items-center gap-3">
             <Link

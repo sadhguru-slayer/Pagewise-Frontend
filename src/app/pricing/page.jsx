@@ -43,8 +43,8 @@ export default function PricingPage() {
 
   const faqs = [
     {
-      q: 'Is vector PDF and Word (.docx) export really free?',
-      a: 'Yes. You can draft your complete resume, format it with our calibrated templates, and export high-resolution vector A4 PDFs and Microsoft Word files without entering credit card details or encountering watermarks.',
+      q: 'Is vector PDF, PNG, and HTML export really free?',
+      a: 'Yes. You can draft your complete resume, format it with our calibrated templates, and export high-resolution vector A4 PDFs, 2x Retina PNGs, and HTML files without entering credit card details or encountering watermarks.',
     },
     {
       q: 'What is the Wiser Day Pass?',

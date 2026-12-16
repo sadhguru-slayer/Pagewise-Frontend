@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth-context';
 import { resumesApi, exportsApi, templatesApi } from '@/lib/api';
 import { BRAND_CONFIG, BrandLogo, BrandLockup } from '@/lib/brand';
 import { RESUME_TEMPLATES as builtInTemplates } from '@/lib/resume/templates';
+import TemplateThumbnail from '@/components/resume-builder/TemplateThumbnail';
 import { defaultHeader, defaultSections, defaultSettings } from '@/lib/resume/defaults';
 import { generateResumeDocumentHtml } from '@/lib/resume/renderDocument';
 import ImportPdfModal from '@/components/resume-builder/ImportPdfModal';
@@ -69,9 +70,20 @@ const BILLING_PERIODS = [
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+function parseUtcDate(dateStr) {
+  if (dateStr instanceof Date) return dateStr;
+  if (typeof dateStr === 'string') {
+    const trimmed = dateStr.trim();
+    const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+    return new Date(hasTz ? trimmed : `${trimmed}Z`);
+  }
+  return new Date(dateStr);
+}
+
 function relativeDate(dateStr) {
   if (!dateStr) return '';
-  const diff = Date.now() - new Date(dateStr).getTime();
+  const parsed = parseUtcDate(dateStr);
+  const diff = Math.max(0, Date.now() - parsed.getTime());
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return 'just now';
   if (mins < 60) return `${mins}m ago`;
@@ -79,7 +91,7 @@ function relativeDate(dateStr) {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 30) return `${days}d ago`;
-  return new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return parsed.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 function atsColor(score) {
@@ -686,7 +698,7 @@ export default function DashboardPage() {
                   { id: 'home', label: 'Overview', icon: Home, desc: 'Activity & quick actions' },
                   { id: 'resumes', label: 'My Resumes', icon: FileText, desc: 'All master & branched resumes' },
                   { id: 'templates', label: 'Templates Library', icon: Palette, desc: 'Standard & custom styles' },
-                  { id: 'exports', label: 'Export History', icon: FileDown, desc: 'Generated PDFs & DOCX files' },
+                  { id: 'exports', label: 'Export History', icon: FileDown, desc: 'Generated PDF, PNG & HTML files' },
                 ].map(({ id, label, icon: ItemIcon, desc }) => {
                   const isActive = activeTab === id;
                   return (
@@ -785,7 +797,7 @@ export default function DashboardPage() {
                       setIsImportModalOpen(true);
                     }}
                     className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] transition-all cursor-pointer"
-                    title="Upload and parse an existing PDF resume"
+                    title="Upload and parse an existing PDF or Word (.docx) resume"
                   >
                     <Upload className="w-3.5 h-3.5 text-zinc-400" />
                     <span>Import PDF</span>
@@ -1259,7 +1271,12 @@ export default function DashboardPage() {
                             {isLocked && <Lock className="w-3.5 h-3.5 text-zinc-500 shrink-0" />}
                           </h3>
 
-                          <p className="text-xs text-zinc-400 mt-2 leading-relaxed">
+                          {/* Live A4 Miniature Preview */}
+                          <div className="mt-3">
+                            <TemplateThumbnail template={tpl} heightClass="h-48" scale={0.28} />
+                          </div>
+
+                          <p className="text-xs text-zinc-400 mt-3 leading-relaxed">
                             {tpl.description}
                           </p>
 
@@ -2233,6 +2250,10 @@ export default function DashboardPage() {
                       ) : isLocked ? (
                         <Lock className="w-3.5 h-3.5 text-zinc-500 shrink-0 mt-0.5" />
                       ) : null}
+                    </div>
+
+                    <div className="mt-2 mb-2">
+                      <TemplateThumbnail template={tpl} heightClass="h-36" scale={0.23} />
                     </div>
 
                     <p className="text-[11px] text-zinc-500 line-clamp-2 leading-relaxed mt-1">

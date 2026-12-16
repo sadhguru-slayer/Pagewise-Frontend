@@ -29,7 +29,7 @@ export const metadata = {
     template: '%s | PageWise Studio',
   },
   description:
-    'Free industrial-grade resume craft with deep ATS analysis, cross-resume intelligence, real-time multi-page A4 canvas, and dual pixel-accurate PDF & native Word (.docx) export.',
+    'Free industrial-grade resume craft with deep ATS analysis, cross-resume intelligence, real-time multi-page A4 canvas, and pixel-accurate PDF, PNG & HTML export.',
   applicationName: 'PageWise Studio',
   authors: [{ name: 'PageWise Studio', url: APP_URL }],
   generator: 'Next.js',
@@ -42,7 +42,6 @@ export const metadata = {
     'engineering resume builder',
     'software engineer resume',
     'multi page resume',
-    'Word resume export docx',
     'PDF resume generator vector',
     'targeted resume branch',
     'job description keyword matcher',
@@ -76,7 +75,7 @@ export const metadata = {
     siteName: 'PageWise Studio',
     title: 'PageWise Studio — Precision Resume Builder & Deep ATS Intelligence',
     description:
-      'Engineered resume craft with real-time ATS optimization, job description keyword matching, millimeter-accurate multi-page A4 canvas, and native PDF & Word export.',
+      'Engineered resume craft with real-time ATS optimization, job description keyword matching, millimeter-accurate multi-page A4 canvas, and vector PDF, PNG & HTML export.',
     images: [
       {
         url: '/pagewise_logo.png',
@@ -90,7 +89,7 @@ export const metadata = {
     card: 'summary_large_image',
     title: 'PageWise Studio — Precision Resume Builder & Deep ATS Intelligence',
     description:
-      'Engineered resume builder with real-time ATS optimization, multi-page visual pagination, and dual PDF & Word export.',
+      'Engineered resume builder with real-time ATS optimization, multi-page visual pagination, and pixel-accurate PDF, PNG & HTML export.',
     images: ['/pagewise_logo.png'],
     creator: '@pagewisestudio',
   },
@@ -149,11 +148,11 @@ const jsonLd = {
         'Deep ATS keyword matching against job descriptions',
         'Factual evidence-checked AI bullet point polisher',
         'Vector print-calibrated PDF download with zero watermarks',
-        'Native editable Microsoft Word (.docx) export',
+        'Retina PNG and self-contained HTML export',
         'Targeted job resume branching from single master career profile',
       ],
       description:
-        'Precision resume builder featuring real-time ATS keyword matching, multi-page A4 pagination, and dual high-fidelity PDF and Word (.docx) exports without hidden paywalls.',
+        'Precision resume builder featuring real-time ATS keyword matching, multi-page A4 pagination, and high-fidelity PDF, PNG, and HTML exports without hidden paywalls.',
     },
     {
       '@type': 'FAQPage',
@@ -164,7 +163,7 @@ const jsonLd = {
           name: 'Does PageWise charge a subscription fee when I click Download?',
           acceptedAnswer: {
             '@type': 'Answer',
-            text: 'No. Both print-calibrated A4 PDF export and native Microsoft Word (.docx) export are fully available in your workspace without surprise paywalls, watermark traps, or hidden checkout screens.',
+            text: 'No. Print-calibrated A4 PDF, Retina PNG, and HTML exports are fully available in your workspace without surprise paywalls, watermark traps, or hidden checkout screens.',
           },
         },
         {

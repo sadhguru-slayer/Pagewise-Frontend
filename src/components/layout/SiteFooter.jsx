@@ -14,7 +14,7 @@ export default function SiteFooter() {
           <div className="col-span-2 space-y-3">
             <BrandLockup size={22} showTagline={false} />
             <p className="text-zinc-500 text-xs max-w-sm leading-relaxed">
-              Precision engineering for modern career resumes. Millimeter-accurate multi-page A4 canvas, grounded truthful AI, deep ATS keyword alignment, and dual vector PDF + Word export.
+              Precision engineering for modern career resumes. Millimeter-accurate multi-page A4 canvas, grounded truthful AI, deep ATS keyword alignment, and pixel-accurate vector PDF, PNG &amp; HTML export.
             </p>
             <div className="pt-2 text-[11px] text-zinc-500 font-mono">
               Designed &amp; built with zero watermark traps.

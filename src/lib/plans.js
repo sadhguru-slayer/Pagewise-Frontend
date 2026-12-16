@@ -11,7 +11,7 @@ export const DEFAULT_PLANS = [
     features: [
       '1 resume workspace',
       'Unlimited manual editing',
-      '1 export per calendar month',
+      '10 exports per calendar month',
       '1 Wiser AI evaluation allowance, covering both Job Help and ATS',
       '1 standard customizable template',
       'Basic resume editor',
@@ -57,7 +57,7 @@ export const DEFAULT_PLANS = [
       'All premium templates',
       'AI improvement suggestions & application',
       'Resume version management',
-      'All export formats (PDF, DOCX, PNG, HTML)'
+      'All export formats (PDF, PNG, HTML)'
     ]
   }
 ];

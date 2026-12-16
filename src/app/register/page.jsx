@@ -247,7 +247,7 @@ export default function RegisterPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>Native editable Microsoft Word (.docx) export</span>
+                  <span>High-resolution Retina PNG &amp; HTML export</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />

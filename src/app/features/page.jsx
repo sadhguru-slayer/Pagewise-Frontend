@@ -16,7 +16,7 @@ import {
 export const metadata = {
   title: 'Engineered Features — Real A4 Canvas, Deep ATS & Truthful AI',
   description:
-    'Deep architectural breakdown of PageWise Studio: millimeter A4 geometry, ATS parser reverse-engineering, Wiser factual AI polish, and dual vector PDF + Word .docx exports.',
+    'Deep architectural breakdown of PageWise Studio: millimeter A4 geometry, ATS parser reverse-engineering, Wiser factual AI polish, and pixel-accurate PDF, PNG & HTML exports.',
   alternates: {
     canonical: '/features',
   },
@@ -63,12 +63,12 @@ export default function FeaturesPage() {
     {
       icon: Download,
       tag: 'Export Pipeline',
-      title: 'Dual Vector PDF & Native Word (.docx) Export',
-      desc: 'Unlike canvas screenshot tools that export blurry images disguised as PDFs, PageWise compiles clean vector text and native OpenXML Word documents.',
+      title: 'Vector PDF, Retina PNG & Self-Contained HTML Export',
+      desc: 'Unlike canvas screenshot tools that export blurry images disguised as PDFs, PageWise compiles clean vector text PDFs, 2x Retina PNG previews, and self-contained HTML files.',
       points: [
         'Selectable, copy-pasteable vector text with standard font embedding',
         '100% compliant with enterprise ATS automated text extractors',
-        'Native editable Word (.docx) for recruiters demanding Word files',
+        '2x Retina PNG and clean self-contained HTML alongside vector PDF',
         'Zero watermark traps, zero surprise download gates',
       ],
     },
@@ -188,7 +188,7 @@ export default function FeaturesPage() {
               </tr>
               <tr>
                 <td className="py-3.5 px-5 font-medium text-white">Export Freedom</td>
-                <td className="py-3.5 px-5 text-emerald-400 font-semibold">Vector PDF &amp; Word (.docx) Free</td>
+                <td className="py-3.5 px-5 text-emerald-400 font-semibold">Vector PDF, PNG &amp; HTML Free</td>
                 <td className="py-3.5 px-5 text-rose-400">Watermarks or surprise paywalls</td>
                 <td className="py-3.5 px-5 text-zinc-400">Free, complex setup</td>
               </tr>

@@ -476,19 +476,6 @@ export const exportsApi = {
     });
   },
 
-  async exportDocx({ resumeId, name, headerJson, settingsJson, sectionsJson }) {
-    return fetchApi('/exports/docx', {
-      method: 'POST',
-      body: JSON.stringify({
-        resume_id: resumeId,
-        name,
-        header_json: headerJson,
-        settings_json: settingsJson,
-        sections_json: sectionsJson,
-      }),
-    });
-  },
-
   getDownloadUrl(exportId) {
     const token = getToken();
     const query = token ? `?token=${encodeURIComponent(token)}` : '';

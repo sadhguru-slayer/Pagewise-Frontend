@@ -32,11 +32,21 @@ export function buildPdfCss(settings, header) {
   return buildResumeCss(settings, header);
 }
 
+function parseUtcDate(value) {
+  if (value instanceof Date) return value;
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(trimmed);
+    return new Date(hasTz ? trimmed : `${trimmed}Z`);
+  }
+  return new Date(value);
+}
+
 export function formatRelativeTime(date) {
   if (!date) return 'Not saved';
   const now = new Date();
-  const d = new Date(date);
-  const diffMs = now - d;
+  const d = parseUtcDate(date);
+  const diffMs = Math.max(0, now - d);
   const diffSec = Math.floor(diffMs / 1000);
   const diffMin = Math.floor(diffSec / 60);
   const diffHours = Math.floor(diffMin / 60);

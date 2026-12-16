@@ -104,11 +104,16 @@ export default function ImportPdfModal({
   const isWiserQuotaReached =
     planStatus !== null && typeof wiserCredits === 'number' && wiserCredits <= 0;
 
+  const isSupportedImportFile = (file) => {
+    const lower = file.name.toLowerCase();
+    return lower.endsWith('.pdf') || lower.endsWith('.docx');
+  };
+
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (!file.name.toLowerCase().endsWith('.pdf')) {
-        setErrorMessage('Please select a valid PDF file (.pdf)');
+      if (!isSupportedImportFile(file)) {
+        setErrorMessage('Please select a valid PDF (.pdf) or Word (.docx) file.');
         return;
       }
       setSelectedFile(file);
@@ -120,8 +125,8 @@ export default function ImportPdfModal({
     e.preventDefault();
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      if (!file.name.toLowerCase().endsWith('.pdf')) {
-        setErrorMessage('Please select a valid PDF file (.pdf)');
+      if (!isSupportedImportFile(file)) {
+        setErrorMessage('Please select a valid PDF (.pdf) or Word (.docx) file.');
         return;
       }
       setSelectedFile(file);
@@ -143,7 +148,7 @@ export default function ImportPdfModal({
 
   const handleStartImport = async () => {
     if (!selectedFile) {
-      setErrorMessage('Please select a PDF file to upload.');
+      setErrorMessage('Please select a PDF or Word (.docx) file to upload.');
       return;
     }
 
@@ -303,7 +308,7 @@ export default function ImportPdfModal({
               type="file"
               ref={fileInputRef}
               onChange={handleFileChange}
-              accept=".pdf,application/pdf"
+              accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               className="hidden"
             />
 
@@ -323,8 +328,8 @@ export default function ImportPdfModal({
                 >
                   <Upload className="w-4 h-4" />
                 </div>
-                <p className="text-xs font-semibold text-[#EDEDF2]">Click or drag &amp; drop PDF</p>
-                <p className="text-[11px] text-[#7E869B] mt-0.5">Supports text PDFs up to 10 MB</p>
+                <p className="text-xs font-semibold text-[#EDEDF2]">Click or drag &amp; drop PDF or Word (.docx)</p>
+                <p className="text-[11px] text-[#7E869B] mt-0.5">Supports text PDFs and .docx files up to 10 MB</p>
               </div>
             ) : (
               <div className="p-3 rounded-xl border border-white/[0.08] bg-white/[0.02] flex items-center justify-between">

@@ -155,7 +155,7 @@ export default function PilotBanner({
               </div>
 
               <p className="text-xs text-[#9DA4B6] leading-relaxed">
-                PageWise is currently in open pilot. You have unrestricted access to all features (dual A4 PDF &amp; native Word export, multi-page layout engine, and ATS keyword matching). Push it to its limits! If you encounter any breakages, formatting quirks, or have ideas, your valuable feedback is deeply appreciated.
+                PageWise is currently in open pilot. You have unrestricted access to all features (vector A4 PDF, PNG &amp; HTML export, multi-page layout engine, and ATS keyword matching). Push it to its limits! If you encounter any breakages, formatting quirks, or have ideas, your valuable feedback is deeply appreciated.
               </p>
             </div>
           </div>

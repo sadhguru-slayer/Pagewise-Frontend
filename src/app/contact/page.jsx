@@ -88,7 +88,7 @@ export default function ContactPage() {
                 <Clock className="w-4 h-4" /> Response Time Guarantee
               </div>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                During the PageWise Pilot program, inquiries are reviewed within 24 hours. Bug reports for PDF/DOCX formatting are addressed with high priority.
+                During the PageWise Pilot program, inquiries are reviewed within 24 hours. Bug reports for PDF/PNG/HTML formatting are addressed with high priority.
               </p>
             </div>
           </div>

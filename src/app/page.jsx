@@ -6,6 +6,7 @@ import SiteHeader from '@/components/layout/SiteHeader';
 import SiteFooter from '@/components/layout/SiteFooter';
 import { useAuth } from '@/lib/auth-context';
 import { RESUME_TEMPLATES as builtInTemplates } from '@/lib/resume/templates';
+import TemplateThumbnail from '@/components/resume-builder/TemplateThumbnail';
 import { DEFAULT_PLANS } from '@/lib/plans';
 import { paymentsApi, blogsApi } from '@/lib/api';
 import { ArrowRight, ArrowUpRight, Check, ChevronDown, Clock } from 'lucide-react';
@@ -13,7 +14,7 @@ import { ArrowRight, ArrowUpRight, Check, ChevronDown, Clock } from 'lucide-reac
 const FAQS = [
   {
     q: 'Is the export really free?',
-    a: 'Yes. You can download a print-ready PDF and an editable Word (.docx) file without paying, and neither file carries a watermark.',
+    a: 'Yes. You can download a print-ready PDF, a 2x Retina PNG, or an HTML file without paying, and none of them carry a watermark.',
   },
   {
     q: 'Will the file match what I see in the editor?',
@@ -42,8 +43,8 @@ const PAGE_POINTS = [
   },
   {
     n: '03',
-    title: 'PDF and Word that match',
-    body: 'Export a vector PDF or an editable .docx. Text stays selectable, headings stay headings, and neither file carries a watermark.',
+    title: 'Exports that match',
+    body: 'Export a vector PDF, a 2x Retina PNG, or a self-contained HTML file. Text stays selectable, headings stay headings, and no file carries a watermark.',
   },
 ];
 
@@ -129,8 +130,8 @@ export default function LandingPage() {
 
             <p className="mt-6 max-w-md text-[15px] leading-relaxed text-zinc-400">
               PageWise is a resume editor built around the A4 page. Set your margins in
-              millimetres, see where the page breaks before you export, and download a PDF or
-              Word file that matches the preview.
+              millimetres, see where the page breaks before you export, and download a PDF,
+              PNG, or HTML file that matches the preview.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -208,7 +209,7 @@ export default function LandingPage() {
 
             <div className="mt-4 flex items-center justify-between text-[10px] font-mono text-zinc-500">
               <span>A4 · 210 × 297 mm</span>
-              <span>PDF / DOCX</span>
+              <span>PDF / PNG / HTML</span>
             </div>
           </div>
 
@@ -357,25 +358,30 @@ export default function LandingPage() {
             </Link>
           </div>
 
-          <div className="border-t border-white/[0.07]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {builtInTemplates.slice(0, 4).map((tpl) => (
               <Link
                 key={tpl.id}
                 href={primaryHref}
-                className="group grid sm:grid-cols-[1fr_1.1fr_auto] gap-2 sm:gap-8 items-baseline py-6 border-b border-white/[0.07] hover:bg-white/[0.02] transition-colors px-1"
+                className="group rounded-2xl border border-white/[0.08] bg-[#0D0F17] hover:border-[#C88A58]/40 hover:bg-[#111420] p-4 flex flex-col justify-between transition-all"
               >
                 <div>
-                  <h3 className="font-display text-xl text-white group-hover:text-[#F3D5B5] transition-colors">
-                    {tpl.name}
-                  </h3>
-                  <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-zinc-500">
-                    {tpl.category}
+                  <TemplateThumbnail template={tpl} heightClass="h-52" scale={0.28} className="mb-3.5" />
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display text-lg text-white group-hover:text-[#F3D5B5] transition-colors">
+                        {tpl.name}
+                      </h3>
+                      <p className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-zinc-500">
+                        {tpl.category}
+                      </p>
+                    </div>
+                    <ArrowUpRight className="w-4 h-4 text-zinc-600 group-hover:text-[#D49A6A] transition-colors shrink-0 mt-1" />
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-zinc-400 line-clamp-2">
+                    {tpl.description}
                   </p>
                 </div>
-                <p className="text-sm leading-relaxed text-zinc-400 line-clamp-2">
-                  {tpl.description}
-                </p>
-                <ArrowUpRight className="hidden sm:block w-4 h-4 text-zinc-600 group-hover:text-[#D49A6A] transition-colors" />
               </Link>
             ))}
           </div>

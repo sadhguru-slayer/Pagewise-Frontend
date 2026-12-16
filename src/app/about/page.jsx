@@ -56,7 +56,7 @@ export default function AboutPage() {
               <div className="text-[#C88A58] font-mono text-xs font-bold uppercase">1. Zero Traps</div>
               <h3 className="text-sm font-semibold text-white">No Hostage Downloads</h3>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Clean, vector PDF and native Word (.docx) export is free. We will never hide the download button behind sudden checkouts.
+                Clean, vector PDF, Retina PNG, and HTML export is free. We will never hide the download button behind sudden checkouts.
               </p>
             </div>
 

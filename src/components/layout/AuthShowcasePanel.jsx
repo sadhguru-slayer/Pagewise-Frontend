@@ -19,7 +19,7 @@ import {
 export default function AuthShowcasePanel({
   badge = 'PageWise Studio Suite',
   headline = 'Engineered for professionals who refuse distorted previews.',
-  subline = 'Real-time multi-page A4 canvas, zero-hallucination AI refinements, and dual native Word & vector PDF export.',
+  subline = 'Real-time multi-page A4 canvas, zero-hallucination AI refinements, and vector PDF, PNG & HTML export.',
 }) {
   return (
     <div className="hidden lg:flex flex-col justify-between p-10 xl:p-14 bg-gradient-to-br from-[#0C0E14] via-[#08090D] to-[#050608] border-r border-white/[0.08] relative overflow-hidden select-none">
@@ -113,7 +113,7 @@ export default function AuthShowcasePanel({
             </div>
             <div className="flex items-center gap-1.5 p-2 rounded-lg bg-white/[0.03] border border-white/[0.06]">
               <FileText className="w-3 h-3 text-emerald-400" />
-              <span>Native .DOCX</span>
+              <span>Retina PNG &amp; HTML</span>
             </div>
             <div className="flex items-center gap-1.5 p-2 rounded-lg bg-white/[0.03] border border-white/[0.06]">
               <ShieldCheck className="w-3 h-3 text-sky-400" />

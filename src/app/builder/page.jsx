@@ -166,12 +166,26 @@ function BuilderContent() {
   const [isDraggingLeft, setIsDraggingLeft] = useState(false);
   const [isDraggingEditor, setIsDraggingEditor] = useState(false);
 
-  // ─── Authentication Check ──────────────────────────────────────────────────
+  // ─── Guest Sandbox vs. Authenticated Load ──────────────────────────────────
+  const isGuestDemo = !authLoading && !isAuthenticated;
+
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      router.replace('/login');
+    if (isGuestDemo) {
+      setInitialLoading(false);
     }
-  }, [authLoading, isAuthenticated, router]);
+  }, [isGuestDemo]);
+
+  // ─── Unsaved Changes Guard (beforeunload) ─────────────────────────────────
+  useEffect(() => {
+    const handleBeforeUnload = (e) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
 
   // ─── Load Resume Data ──────────────────────────────────────────────────────
   useEffect(() => {
@@ -232,7 +246,7 @@ function BuilderContent() {
   const saveResume = useCallback(async () => {
     const store = useResumeStore.getState();
     const { resumeId: rid, resumeName: rname, header: hdr, settings: sett, sections: secs } = store;
-    if (!rid || isLocked) return;
+    if (!rid || isLocked || !isAuthenticated) return;
     const saveId = Date.now();
     lastSaveStartedRef.current = saveId;
     setSaving(true);
@@ -697,7 +711,7 @@ function BuilderContent() {
                   className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-[#F1F3F9] hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
                 >
                   <Upload className="w-4 h-4 text-emerald-400" />
-                  <span>Import Resume PDF</span>
+                  <span>Import Resume (PDF / Word)</span>
                 </button>
 
                 <button
