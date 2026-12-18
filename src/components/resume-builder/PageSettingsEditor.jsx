@@ -2,18 +2,18 @@
 
 import { useResumeStore } from "@/lib/resume/store";
 import { FONT_OPTIONS } from "@/lib/resume/templates";
-import { Minimize2, Zap } from "lucide-react";
+import { Minimize2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 const inputClass =
-  "bg-[#1a1d28] border border-white/10 text-white rounded-lg px-2 py-1.5 text-sm w-full focus:outline-none focus:border-accent transition-colors";
+  "h-8 bg-[#141821] border border-white/[0.08] text-zinc-100 rounded-lg px-2.5 text-xs w-full focus:outline-none focus:border-[#C88A58]/60 transition-colors";
 
-const labelClass = "text-xs text-zinc-400 font-mono uppercase tracking-wider";
+const labelClass = "text-[10.5px] text-zinc-400";
 
-const sectionClass = "space-y-2 pb-4 border-b border-white/10";
+const sectionClass = "rounded-xl bg-[#141821]/60 border border-white/[0.07] p-3 space-y-2.5";
 
 const sectionTitleClass =
-  "text-xs font-mono uppercase tracking-wider text-zinc-500 font-semibold mb-3";
+  "text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-medium";
 
 export default function PageSettingsEditor() {
   const settings = useResumeStore((s) => s.settings);
@@ -30,23 +30,24 @@ export default function PageSettingsEditor() {
   };
 
   return (
-    <div className="bg-[#0f1117] p-4 space-y-4 rounded-xl">
-      {/* ── Ultra-Compact 1-Page Preset Card ──────────────────────────────── */}
-      <div className="bg-gradient-to-r from-blue-950/40 via-indigo-950/40 to-blue-950/30 border border-blue-500/30 rounded-xl p-3 shadow-md">
-        <div className="flex items-center gap-2 mb-1.5">
-          <Zap className="w-4 h-4 text-blue-400" />
-          <span className="text-xs font-bold text-white tracking-wide">1-Page Fitting Preset</span>
+    <div className="space-y-3 text-xs">
+      {/* Compact 1-Page Preset Action */}
+      <div className={sectionClass}>
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-medium text-zinc-100">Fit to 1 Page</div>
+            <p className="text-[10.5px] text-zinc-500 leading-snug">
+              Tighten margins to 10mm, body to 8.5pt, spacing to 1pt.
+            </p>
+          </div>
         </div>
-        <p className="text-[11px] text-zinc-400 leading-snug mb-2.5">
-          Compresses page margins to 10mm, font to 8.5pt, spacing to 1pt, and minimizes divider margins to fit all your content cleanly onto a single page.
-        </p>
         <button
           type="button"
           onClick={handleApplyCompactPreset}
-          className="w-full py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow transition-all cursor-pointer"
+          className="w-full h-8 px-3 rounded-lg bg-[#C88A58]/15 hover:bg-[#C88A58]/25 text-[#D49A6A] border border-[#C88A58]/30 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
           <Minimize2 className="w-3.5 h-3.5" />
-          <span>Apply Ultra-Compact 1-Page Preset</span>
+          <span>Apply Compact Preset</span>
         </button>
       </div>
 

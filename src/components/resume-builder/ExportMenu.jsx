@@ -5,7 +5,7 @@ import { Download, FileText, Image, Code, Loader2, ChevronDown, Check, X } from 
 import toast from 'react-hot-toast';
 import { useResumeStore } from '@/lib/resume/store';
 import { generateResumeDocumentHtml } from '@/lib/resume/renderDocument';
-import { exportsApi } from '@/lib/api';
+import { exportsApi, formatDownloadFilename } from '@/lib/api';
 import { BRAND_CONFIG } from '@/lib/brand';
 import Modal from '@/components/ui/Modal';
 
@@ -83,7 +83,8 @@ export default function ExportMenu() {
         });
       }
 
-      await exportsApi.downloadFile(exportRecord.id, exportRecord.file_name);
+      const cleanDownloadName = exportRecord.download_name || formatDownloadFilename(targetName, exportType, exportRecord.file_name);
+      await exportsApi.downloadFile(exportRecord.id, cleanDownloadName);
       toast.success(`${typeLabel} downloaded successfully!`, { id: toastId });
       setIsExportModalOpen(false);
     } catch (err) {

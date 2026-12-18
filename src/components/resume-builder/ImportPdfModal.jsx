@@ -226,9 +226,21 @@ export default function ImportPdfModal({
             };
           });
 
+          const nextHeader = result.header ? { ...useResumeStore.getState().header, ...result.header } : useResumeStore.getState().header;
           useResumeStore.setState({
             sections: formattedSections,
+            header: nextHeader,
             activeSectionId: formattedSections[0]?.id || null,
+            activeJdAnalysis: null,
+            lastAnalyzedSignature: null,
+            targetAtsScore: null,
+            targetJobTitle: null,
+            targetCompany: null,
+            appliedSuggestionKeys: [],
+            appliedBulletIndexKeys: [],
+            dismissedSuggestionKeys: [],
+            appliedProposalKeys: [],
+            dismissedProposalKeys: [],
             isDirty: true,
           });
         }

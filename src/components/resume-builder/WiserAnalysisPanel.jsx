@@ -3,8 +3,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   Target,
-  Zap,
-  CheckCircle,
   CheckCircle2,
   AlertTriangle,
   Loader2,
@@ -14,30 +12,32 @@ import {
   ChevronDown,
   ChevronUp,
   FileSearch,
-  ArrowRight,
   Briefcase,
-  Layers,
   HelpCircle,
+  RefreshCw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { resumesApi, paymentsApi } from '@/lib/api';
 import { useResumeStore } from '@/lib/resume/store';
-import { applyWiserEnhancementsToSections } from '@/lib/resume/applyWiserEnhancements';
-import { renderTiptapJson } from '@/lib/resume/renderTiptap';
-import { renderStructuredSectionHtml, isStructuredSection } from '@/lib/resume/sectionSchemas';
+import { buildCurrentResumeSnapshot } from '@/lib/resume/buildResumeSnapshot';
+import {
+  applyWiserEnhancementsToSections,
+  applyActionProposal,
+  applyAllSafeProposals,
+} from '@/lib/resume/applyWiserEnhancements';
 import PricingModal from '@/components/pricing/PricingModal';
 
-/* ─── Compact Circular Score Gauge ────────────────────────────── */
-function CompactGauge({ score }) {
-  const radius = 32;
-  const strokeWidth = 5;
+/* ─── Minimal Hairline Score Ring ─────────────────────────────────────────── */
+function ScoreRing({ score }) {
+  const radius = 24;
+  const strokeWidth = 3.5;
   const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (score / 100) * circumference;
+  const offset = circumference - (Math.min(100, Math.max(0, score)) / 100) * circumference;
 
-  let strokeColor = '#ef4444';
-  if (score > 85) strokeColor = '#10b981';
-  else if (score > 65) strokeColor = '#3b82f6';
-  else if (score >= 40) strokeColor = '#f59e0b';
+  let strokeColor = '#e11d48';
+  if (score >= 85) strokeColor = '#10b981';
+  else if (score >= 70) strokeColor = '#C88A58';
+  else if (score >= 50) strokeColor = '#f59e0b';
 
   return (
     <div className="relative inline-flex items-center justify-center shrink-0">
@@ -51,7 +51,7 @@ function CompactGauge({ score }) {
           cy={radius + strokeWidth}
           r={radius}
           fill="none"
-          stroke="rgba(255,255,255,0.06)"
+          stroke="rgba(255,255,255,0.08)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -64,92 +64,80 @@ function CompactGauge({ score }) {
           strokeDasharray={circumference}
           strokeDashoffset={offset}
           strokeLinecap="round"
-          style={{ transition: 'stroke-dashoffset 0.6s ease' }}
+          style={{ transition: 'stroke-dashoffset 0.45s ease' }}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-xl font-black text-white leading-none">{score}</span>
-        <span className="text-[9px] text-[#6b7280] font-mono mt-0.5">/ 100</span>
+      <div className="absolute inset-0 flex items-center justify-center">
+        <span className="text-sm font-semibold text-zinc-100 font-mono tabular-nums">
+          {score}
+        </span>
       </div>
     </div>
   );
 }
 
-function getGradeBadgeCls(score) {
-  if (score > 85) return 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10';
-  if (score > 65) return 'text-blue-400 border-blue-500/30 bg-blue-500/10';
-  if (score >= 40) return 'text-amber-400 border-amber-500/30 bg-amber-500/10';
-  return 'text-rose-400 border-rose-500/30 bg-rose-500/10';
-}
+const ACTION_LABELS = {
+  bullet_consolidate: 'Consolidate',
+  entry_reorder: 'Reorder',
+  entry_move: 'Move',
+  section_modernize: 'Modernize',
+  section_remove_flagged: 'Optional Trim',
+  header_modernize: 'Header',
+  typo_cleanup: 'Typo Fix',
+  clarification_request: 'Clarify',
+  bullet_polish: 'Polish',
+};
 
 export default function WiserAnalysisPanel({ onClose, isLocked = false }) {
-  const {
-    resumeId,
-    resumeName,
-    header,
-    sections,
-    settings,
-    targetJobDescription,
-    targetAtsScore,
-    activeJdAnalysis,
-    setActiveJdAnalysis,
-    replaceSections,
-    addKeywordToResume,
-    dismissedSuggestionKeys = [],
-    dismissSuggestion,
-    dismissAllSuggestions,
-    clearDismissedSuggestions,
-    appliedSuggestionKeys = [],
-    appliedBulletIndexKeys = [],
-    markSuggestionApplied,
-  } = useResumeStore();
+  const resumeId = useResumeStore((s) => s.resumeId);
+  const targetJobDescription = useResumeStore((s) => s.targetJobDescription);
+  const activeJdAnalysis = useResumeStore((s) => s.activeJdAnalysis);
+  const currentResumeSignature = useResumeStore((s) => s.currentResumeSignature);
+  const lastAnalyzedSignature = useResumeStore((s) => s.lastAnalyzedSignature);
+  const setActiveJdAnalysis = useResumeStore((s) => s.setActiveJdAnalysis);
+  const replaceSections = useResumeStore((s) => s.replaceSections);
+  const addKeywordToResume = useResumeStore((s) => s.addKeywordToResume);
+  const dismissedSuggestionKeys = useResumeStore((s) => s.dismissedSuggestionKeys);
+  const dismissSuggestion = useResumeStore((s) => s.dismissSuggestion);
+  const clearDismissedSuggestions = useResumeStore((s) => s.clearDismissedSuggestions);
+  const appliedSuggestionKeys = useResumeStore((s) => s.appliedSuggestionKeys);
+  const markSuggestionApplied = useResumeStore((s) => s.markSuggestionApplied);
+  const appliedProposalKeys = useResumeStore((s) => s.appliedProposalKeys);
+  const dismissedProposalKeys = useResumeStore((s) => s.dismissedProposalKeys);
+  const markProposalApplied = useResumeStore((s) => s.markProposalApplied);
+  const dismissProposal = useResumeStore((s) => s.dismissProposal);
+  const clearDismissedProposals = useResumeStore((s) => s.clearDismissedProposals);
+  const updateActiveProposal = useResumeStore((s) => s.updateActiveProposal);
+  const applyAtomicWiserUpdate = useResumeStore((s) => s.applyAtomicWiserUpdate);
+  const setActiveSectionId = useResumeStore((s) => s.setActiveSectionId);
+  const setHighlightedSectionId = useResumeStore((s) => s.setHighlightedSectionId);
+  const undo = useResumeStore((s) => s.undo);
+  const canUndo = useResumeStore((s) => s.canUndo);
 
   const [wiserMode, setWiserMode] = useState(
     targetJobDescription && targetJobDescription.trim().length > 30 ? 'jobhelp' : 'standalone_ats'
   );
   const [jobDescription, setJobDescription] = useState(targetJobDescription || '');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analysisPhase, setAnalysisPhase] = useState('idle'); // 'idle' | 'reading' | 'analyzing' | 'scoring' | 'finalizing'
+  const [analysisPhase, setAnalysisPhase] = useState('idle');
   const [analysisError, setAnalysisError] = useState(null);
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'suggestions' | 'keywords'
-  const [expandedAppliedIds, setExpandedAppliedIds] = useState(new Set());
+  const [activeTab, setActiveTab] = useState('plan'); // 'summary' | 'plan' | 'keywords'
+  const [showFindings, setShowFindings] = useState(false);
+  const [clarifyDrafts, setClarifyDrafts] = useState({});
+  const [refiningProposalId, setRefiningProposalId] = useState(null);
+  const [addedKeywords, setAddedKeywords] = useState(new Set());
+  const [planStatus, setPlanStatus] = useState(null);
+  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
 
-  const toggleExpandApplied = (id) => {
-    setExpandedAppliedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
-  const handleDismissSingleSuggestion = (sugId) => {
-    if (sugId) {
-      dismissSuggestion(String(sugId));
-      toast('Suggestion dismissed', { icon: '🗑️' });
+  // Sync JD input cleanly whenever the active resume changes (prevents stale JD bleed)
+  useEffect(() => {
+    setJobDescription(targetJobDescription || '');
+    setAddedKeywords(new Set());
+    setAnalysisError(null);
+    if (targetJobDescription && targetJobDescription.trim().length > 30) {
+      setWiserMode('jobhelp');
     }
-  };
-
-  const handleDismissAllSuggestions = () => {
-    const unappliedKeys = [];
-    sectionEnhancements.forEach((sec) => {
-      (sec.suggestions || []).forEach((sug) => {
-        const sid = String(sug.id);
-        const isApplied = appliedSuggestionKeys?.includes(sid);
-        const isDismissed = dismissedSuggestionKeys?.includes(sid) && !isApplied;
-        if (!isApplied && !isDismissed) {
-          unappliedKeys.push(sid);
-        }
-      });
-    });
-    if (unappliedKeys.length > 0) {
-      dismissAllSuggestions(unappliedKeys);
-      toast('All pending suggestions dismissed', { icon: '🗑️' });
-    }
-  };
-
-  const setActiveSectionId = useResumeStore((s) => s.setActiveSectionId);
-  const setHighlightedSectionId = useResumeStore((s) => s.setHighlightedSectionId);
+  }, [resumeId, targetJobDescription]);
 
   useEffect(() => {
     if (!isAnalyzing) {
@@ -157,37 +145,13 @@ export default function WiserAnalysisPanel({ onClose, isLocked = false }) {
       return;
     }
     setAnalysisPhase('reading');
-    const t1 = setTimeout(() => setAnalysisPhase('analyzing'), 2200);
-    const t2 = setTimeout(() => setAnalysisPhase('scoring'), 6500);
-    const t3 = setTimeout(() => setAnalysisPhase('finalizing'), 14000);
+    const t1 = setTimeout(() => setAnalysisPhase('diagnosing'), 2000);
+    const t2 = setTimeout(() => setAnalysisPhase('verifying'), 6500);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
-      clearTimeout(t3);
     };
   }, [isAnalyzing]);
-
-  const getAnalysisMessage = () => {
-    switch (analysisPhase) {
-      case 'reading':
-        return wiserMode === 'jobhelp'
-          ? 'Decomposing Job Description & requirements...'
-          : 'Scanning document hierarchy & parseability...';
-      case 'analyzing':
-        return wiserMode === 'jobhelp'
-          ? 'Synthesizing role evidence & technical stack...'
-          : 'Analyzing bullet metrics, ownership & clarity...';
-      case 'scoring':
-        return 'Reasoning model computing ATS scores & keyword gaps...';
-      case 'finalizing':
-        return 'Generating precision upgrades for each section...';
-      default:
-        return 'Analyzing with Reasoning...';
-    }
-  };
-  const [addedKeywords, setAddedKeywords] = useState(new Set());
-  const [planStatus, setPlanStatus] = useState(null);
-  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
 
   const fetchPlanStatus = useCallback(async () => {
     try {
@@ -200,66 +164,97 @@ export default function WiserAnalysisPanel({ onClose, isLocked = false }) {
     fetchPlanStatus();
   }, [fetchPlanStatus]);
 
+  const getStatusMessage = () => {
+    switch (analysisPhase) {
+      case 'reading':
+        return 'Reading current resume...';
+      case 'diagnosing':
+        return wiserMode === 'jobhelp' ? 'Checking alignment against role...' : 'Scanning structure & clarity...';
+      case 'verifying':
+        return 'Verifying facts & building plan...';
+      default:
+        return 'Analyzing...';
+    }
+  };
+
   const currentAnalysis = activeJdAnalysis;
-  const atsCheck = currentAnalysis?.ats_check;
+  const atsCheck = currentAnalysis?.ats_check || null;
   const score = atsCheck?.overall_score ?? null;
-  const grade = atsCheck?.grade || (score > 85 ? 'Strong' : score > 65 ? 'Good' : 'Needs Work');
-  const sectionEnhancements = currentAnalysis?.section_enhancements || [];
+  const grade = atsCheck?.grade || (score >= 85 ? 'Strong' : score >= 70 ? 'Good' : 'Needs Work');
+  const diagnosis = currentAnalysis?.diagnosis || null;
+  const outlierFlags = Array.isArray(currentAnalysis?.outlier_flags) ? currentAnalysis.outlier_flags : [];
+  const actionProposals = Array.isArray(currentAnalysis?.action_proposals) ? currentAnalysis.action_proposals : [];
+  const sectionEnhancements = Array.isArray(currentAnalysis?.section_enhancements) ? currentAnalysis.section_enhancements : [];
+  const isCacheHit = Boolean(currentAnalysis?.meta?.cache_hit);
 
-  const totalActiveSuggestions = sectionEnhancements.reduce((acc, sec) => {
-    const count = (sec.suggestions || []).filter((sug) => {
-      const sid = String(sug.id);
-      const isApplied = appliedSuggestionKeys?.includes(sid);
-      const isDismissed = dismissedSuggestionKeys?.includes(sid) && !isApplied;
-      return !isDismissed;
-    }).length;
-    return acc + count;
-  }, 0);
+  const isAnalysisOutdated = Boolean(
+    currentAnalysis &&
+      lastAnalyzedSignature &&
+      currentResumeSignature &&
+      lastAnalyzedSignature !== currentResumeSignature
+  );
 
-  const totalUnappliedSuggestions = sectionEnhancements.reduce((acc, sec) => {
-    const count = (sec.suggestions || []).filter((sug) => {
-      const sid = String(sug.id);
-      const isApplied = appliedSuggestionKeys?.includes(sid);
-      const isDismissed = dismissedSuggestionKeys?.includes(sid) && !isApplied;
-      return !isApplied && !isDismissed;
-    }).length;
-    return acc + count;
-  }, 0);
+  const visibleProposals = actionProposals.filter((p) => {
+    const pid = String(p.id);
+    const isApplied = appliedProposalKeys?.includes(pid);
+    const isDismissed = dismissedProposalKeys?.includes(pid) && !isApplied;
+    return !isDismissed;
+  });
 
-  const handleStartAnalysis = async () => {
+  const pendingProposals = visibleProposals.filter((p) => !appliedProposalKeys?.includes(String(p.id)));
+  const safePendingProposals = pendingProposals.filter(
+    (p) =>
+      p.auto_apply_safe === true &&
+      p.risk_level === 'low' &&
+      (!Array.isArray(p.dropped_facts) || p.dropped_facts.length === 0) &&
+      p.action_type !== 'section_remove_flagged' &&
+      p.action_type !== 'clarification_request'
+  );
+
+  const proposalIds = new Set(actionProposals.map((p) => String(p.id)));
+  const legacySections = sectionEnhancements
+    .map((sec) => ({
+      ...sec,
+      suggestions: (sec.suggestions || []).filter((sug) => {
+        const sid = String(sug.id);
+        if (proposalIds.has(sid)) return false;
+        const isApplied = appliedSuggestionKeys?.includes(sid);
+        const isDismissed = dismissedSuggestionKeys?.includes(sid) && !isApplied;
+        return !isDismissed;
+      }),
+    }))
+    .filter((sec) => sec.suggestions.length > 0);
+
+  const pendingLegacyCount = legacySections.reduce(
+    (acc, sec) => acc + sec.suggestions.filter((s) => !appliedSuggestionKeys?.includes(String(s.id))).length,
+    0
+  );
+  const totalPendingCount = pendingProposals.length + pendingLegacyCount;
+
+  const handleStartAnalysis = async ({ forceRefresh = false } = {}) => {
     if (wiserMode === 'jobhelp' && (!jobDescription || jobDescription.trim().length < 30)) {
-      toast.error('Please paste a target job description (at least 30 characters).');
+      toast.error('Paste a target job description (at least 30 characters).');
       return;
     }
 
     setIsAnalyzing(true);
     setAnalysisError(null);
     const toastId = toast.loading(
-      wiserMode === 'jobhelp'
-        ? 'Wiser AI evaluating JD alignment with reasoning…'
-        : 'Wiser AI running standalone ATS check…'
+      wiserMode === 'jobhelp' ? 'Running job match on current resume...' : 'Running audit on current resume...'
     );
 
     try {
-      const {
-        sections: latestSections,
-        header: latestHeader,
-        settings: latestSettings,
-        resumeName: latestName,
-        resumeId: latestResumeId,
-        isDirty: latestIsDirty,
-      } = useResumeStore.getState();
+      // ALWAYS pull the freshest state directly from Zustand right before running
+      const liveState = useResumeStore.getState();
+      const activeRid = liveState.resumeId;
 
-      const activeRid = latestResumeId || resumeId;
-
-      // Flush save to DB if store is dirty
-      if (latestIsDirty && activeRid) {
+      if (liveState.isDirty && activeRid && !isLocked) {
         try {
           await resumesApi.update(activeRid, {
-            name: latestName,
-            headerJson: latestHeader,
-            settingsJson: latestSettings,
-            sectionsJson: latestSections,
+            name: liveState.resumeName,
+            headerJson: liveState.header,
+            settingsJson: liveState.settings,
+            sectionsJson: liveState.sections,
           });
           useResumeStore.getState().markSaved(new Date().toISOString());
         } catch (e) {
@@ -267,367 +262,651 @@ export default function WiserAnalysisPanel({ onClose, isLocked = false }) {
         }
       }
 
-      // Build applied bullet IDs from both persistent index keys and cross-referenced keys
-      const appliedBulletIds = new Set();
-      (appliedSuggestionKeys || []).forEach((k) => appliedBulletIds.add(String(k)));
-      (appliedBulletIndexKeys || []).forEach((k) => appliedBulletIds.add(String(k)));
-
-      (activeJdAnalysis?.section_enhancements || []).forEach((sec) => {
-        (sec.suggestions || []).forEach((sug) => {
-          if (appliedSuggestionKeys?.includes(String(sug.id))) {
-            if (sug.item_id != null && sug.point_index != null) {
-              appliedBulletIds.add(`${sug.item_id}:${sug.point_index}`);
-            }
-          }
-        });
-      });
-      const appliedList = Array.from(appliedBulletIds);
-
-      const currentResumeOverride = {
-        id: activeRid,
-        name: latestName,
-        target_ats_score: targetAtsScore || score || null,
-        applied_bullet_ids: appliedList,
-        header_json: latestHeader,
-        settings_json: latestSettings,
-        sections_json: latestSections.map((sec) => ({
-          id: sec.id,
-          title: sec.title,
-          content: sec.content,
-          contentHtml: (() => {
-            if (isStructuredSection(sec) && Array.isArray(sec.items) && sec.items.length > 0) {
-              return renderStructuredSectionHtml(sec, latestSettings) || sec.contentHtml || '';
-            }
-            return typeof sec.content === 'string'
-              ? sec.content
-              : renderTiptapJson(sec.content) || sec.contentHtml || '';
-          })(),
-          items: isStructuredSection(sec) ? (sec.items || []) : undefined,
-        })),
-      };
+      const snap = buildCurrentResumeSnapshot(useResumeStore.getState());
+      const shouldForce = Boolean(
+        forceRefresh ||
+          (liveState.lastAnalyzedSignature && liveState.lastAnalyzedSignature !== snap.clientSignature)
+      );
 
       let res;
       if (wiserMode === 'jobhelp') {
         res = await resumesApi.analyzeJobDescription({
           resumeId: activeRid || null,
           jobDescription: jobDescription.trim(),
-          currentResumeOverride,
-          appliedBulletIds: appliedList,
+          currentResumeOverride: snap.currentResumeOverride,
+          appliedBulletIds: snap.appliedBulletIds,
+          templateKey: liveState.settings?.templateKey || null,
+          clientSignature: snap.clientSignature,
+          forceRefresh: shouldForce,
         });
       } else {
         res = await resumesApi.analyzeStandaloneAts({
           resumeId: activeRid || null,
-          currentResumeOverride,
-          appliedBulletIds: appliedList,
+          currentResumeOverride: snap.currentResumeOverride,
+          appliedBulletIds: snap.appliedBulletIds,
+          templateKey: liveState.settings?.templateKey || null,
+          clientSignature: snap.clientSignature,
+          forceRefresh: shouldForce,
         });
       }
 
-      if (res && res.success && res.data) {
-        setActiveJdAnalysis(res.data);
+      if (res?.success && res.data) {
+        setActiveJdAnalysis(res.data, snap.clientSignature);
         const jobAn = res.data.job_analysis || {};
         const atsCk = res.data.ats_check || {};
         useResumeStore.setState({
-          activeJdAnalysis: res.data,
           targetJobDescription: jobAn.summary || (wiserMode === 'jobhelp' ? jobDescription.trim().slice(0, 300) : null),
           targetJobTitle: jobAn.title || res.data.inferred_domain?.title || null,
           targetCompany: jobAn.company || null,
           targetAtsScore: atsCk.overall_score ?? null,
         });
-        toast.success('Wiser analysis complete!', { id: toastId });
+        setActiveTab(res.data.action_proposals?.length > 0 ? 'plan' : 'summary');
+        toast.success(
+          res.cache_hit
+            ? 'Unchanged resume — loaded verified result (no credit used).'
+            : res.data.diagnosis?.mode === 'optimal'
+              ? 'No material changes needed.'
+              : 'Analysis updated from your latest resume.',
+          { id: toastId }
+        );
         fetchPlanStatus();
       } else {
-        throw new Error('Analysis completed with unexpected structure.');
+        throw new Error('Analysis completed with an unexpected response.');
       }
     } catch (err) {
-      console.error('[Wiser Analysis error]:', err);
-      const errMsg = err?.response?.data?.detail || err.message || 'Analysis service temporarily unavailable. Please try again.';
-      setAnalysisError(errMsg);
-      toast.error(errMsg, { id: toastId });
+      const msg = err?.message || 'Wiser AI is temporarily unavailable. Please try again.';
+      setAnalysisError(msg);
+      toast.error(msg, { id: toastId });
     } finally {
       setIsAnalyzing(false);
     }
   };
 
-  const handleReviewAndApply = (secId) => {
-    if (secId) {
-      setActiveSectionId(secId);
-      setHighlightedSectionId(secId);
-      toast('Opened section in editor! Review inline suggestions.', { icon: '🎯' });
+  const handleApplyProposal = (prop) => {
+    const state = useResumeStore.getState();
+    const res = applyActionProposal(
+      { header: state.header, sections: state.sections, settings: state.settings },
+      prop
+    );
+    if (res.applied) {
+      applyAtomicWiserUpdate({ header: res.header, sections: res.sections });
+      markProposalApplied(String(prop.id));
+      toast.success(res.message || 'Applied change.');
+    } else {
+      toast.error(res.message || 'Could not apply this change.');
     }
   };
 
-  const handleApplySingleSuggestion = (sug, secId) => {
-    const singleAnalysis = {
-      section_enhancements: [
-        {
-          section_id: secId,
-          suggestions: [sug],
-        },
-      ],
-    };
-    const latestSections = useResumeStore.getState().sections;
+  const handleApplyAllSafe = () => {
+    const state = useResumeStore.getState();
+    const res = applyAllSafeProposals(
+      { header: state.header, sections: state.sections, settings: state.settings },
+      pendingProposals
+    );
+    if (res.appliedCount > 0) {
+      applyAtomicWiserUpdate({ header: res.header, sections: res.sections });
+      res.appliedIds.forEach((id) => markProposalApplied(id));
+      toast.success(`Applied ${res.appliedCount} safe fix(es). Press Ctrl+Z to undo.`);
+    }
+  };
+
+  const handleRefineProposal = async (prop) => {
+    const draft = clarifyDrafts[prop.id] || {};
+    const nonEmpty = Object.fromEntries(Object.entries(draft).filter(([, v]) => String(v || '').trim()));
+    if (!Object.keys(nonEmpty).length) {
+      toast.error('Enter a brief detail before refining.');
+      return;
+    }
+    setRefiningProposalId(prop.id);
+    try {
+      const snap = buildCurrentResumeSnapshot(useResumeStore.getState());
+      const res = await resumesApi.refineWiserProposal({
+        resumeId: snap.currentResumeOverride.id,
+        proposal: prop,
+        answers: nonEmpty,
+        jobDescription: wiserMode === 'jobhelp' ? jobDescription.trim() : null,
+        currentResumeOverride: snap.currentResumeOverride,
+      });
+      if (res?.success && res.proposal) {
+        updateActiveProposal(prop.id, res.proposal);
+        setClarifyDrafts((prev) => ({ ...prev, [prop.id]: {} }));
+        toast.success('Updated proposal with your answer.');
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to refine proposal.');
+    } finally {
+      setRefiningProposalId(null);
+    }
+  };
+
+  const handleApplyLegacySuggestion = (sug, secId) => {
+    const state = useResumeStore.getState();
     const { sections: nextSections, appliedCount } = applyWiserEnhancementsToSections(
-      latestSections,
-      singleAnalysis
+      state.sections,
+      { section_enhancements: [{ section_id: secId, suggestions: [sug] }] },
+      state.settings
     );
     if (appliedCount > 0) {
       replaceSections(nextSections);
       const bulletKey = sug.item_id != null && sug.point_index != null ? `${sug.item_id}:${sug.point_index}` : null;
       if (sug?.id) markSuggestionApplied(String(sug.id), bulletKey);
       dismissSuggestion(String(sug.id));
-      toast.success('Applied to resume!', { icon: '✨' });
+      toast.success('Applied upgrade.');
     } else {
-      toast.error('Could not match original bullet in resume.');
-    }
-  };
-
-  const handleApplyAllSuggestions = () => {
-    if (!currentAnalysis) return;
-    const latestSections = useResumeStore.getState().sections;
-    const { sections: nextSections, appliedCount } = applyWiserEnhancementsToSections(
-      latestSections,
-      currentAnalysis
-    );
-    if (appliedCount > 0) {
-      replaceSections(nextSections);
-      sectionEnhancements.forEach((sec) => {
-        sec.suggestions?.forEach((s) => {
-          if (s?.id) {
-            const bulletKey = s.item_id != null && s.point_index != null ? `${s.item_id}:${s.point_index}` : null;
-            markSuggestionApplied(String(s.id), bulletKey);
-            dismissSuggestion(String(s.id));
-          }
-        });
-      });
-      toast.success(`Applied ${appliedCount} upgrades to your resume!`, { icon: '✨' });
-    } else {
-      toast.error('No matching bullets found to apply.');
+      toast.error('Could not match original bullet.');
     }
   };
 
   const handleAddKeyword = (kw) => {
     addKeywordToResume(kw);
     setAddedKeywords((prev) => new Set(prev).add(kw));
-    toast.success(`Added "${kw}" to skills!`, { icon: '🏷️' });
+    toast.success(`Added "${kw}" to skills.`);
   };
 
-  return (
-    <div className="h-full flex flex-col bg-[#0b0d14] text-[#e2e8f0] select-none min-h-0 border-l border-white/[0.08] shadow-2xl">
-      {/* ── Header bar ────────────────────────────────────────── */}
-      <div className="px-4 py-3 border-b border-white/[0.07] flex items-center justify-between shrink-0 bg-[#0d0f18]/90 backdrop-blur-md">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#C88A58]/20 to-[#C88A58]/5 border border-[#C88A58]/35 flex items-center justify-center shadow-inner">
-            <Target className="w-4 h-4 text-[#D49A6A]" />
-          </div>
-          <div>
-            <div className="flex items-center gap-1.5">
-              <h3 className="text-xs font-bold text-white tracking-wide">Wiser AI Career Suite</h3>
-              <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                Audit
-              </span>
-            </div>
-            <p className="text-[10px] text-zinc-400 truncate max-w-[190px]">
-              {wiserMode === 'jobhelp' && currentAnalysis?.job_analysis?.title
-                ? `Target: ${currentAnalysis.job_analysis.title}`
-                : 'Objective Parseability & Evidence'}
-            </p>
-          </div>
-        </div>
+  const diagnosisLabel =
+    diagnosis?.mode === 'optimal'
+      ? 'No changes needed'
+      : diagnosis?.mode === 'restructure_recommended'
+        ? 'Restructure advised'
+        : 'Targeted polish';
 
-        <div className="flex items-center gap-1.5">
+  const diagnosisDot =
+    diagnosis?.mode === 'optimal'
+      ? 'bg-emerald-400'
+      : diagnosis?.mode === 'restructure_recommended'
+        ? 'bg-amber-400'
+        : 'bg-[#C88A58]';
+
+  return (
+    <div className="h-full flex flex-col bg-[#0E1118] text-zinc-100 select-none min-h-0 border-l border-white/[0.07]">
+      {/* Header */}
+      <div className="h-11 px-3.5 border-b border-white/[0.07] flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <Target className="w-3.5 h-3.5 text-[#D49A6A] shrink-0" />
+          <span className="text-xs font-semibold tracking-tight text-zinc-100">Wiser AI</span>
           {score !== null && (
             <span
-              className={`text-[10px] font-mono px-2 py-0.5 rounded-full border font-semibold ${getGradeBadgeCls(
-                score
-              )}`}
+              className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
+                isAnalysisOutdated
+                  ? 'border-amber-500/30 text-amber-300 bg-amber-500/10'
+                  : 'border-white/[0.08] text-zinc-400 bg-white/[0.03]'
+              }`}
             >
-              {score}/100
+              {isAnalysisOutdated ? 'Outdated' : `${score}/100`}
             </span>
           )}
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
-            title="Close Wiser panel"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className="p-1 rounded-md text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06] transition-colors cursor-pointer"
+          title="Close Wiser AI"
+        >
+          <X className="w-3.5 h-3.5" />
+        </button>
       </div>
 
-      {/* ── Segmented Mode Selector ───────────────────────────── */}
-      <div className="p-2.5 bg-[#090b13] border-b border-white/[0.06] shrink-0">
-        <div className="flex rounded-xl bg-white/[0.03] p-1 border border-white/[0.06]">
+      {/* Mode Switcher */}
+      <div className="px-3.5 pt-3 pb-2 shrink-0 space-y-2.5">
+        <div className="grid grid-cols-2 p-0.5 rounded-lg bg-[#090B11] border border-white/[0.07]">
           <button
-            onClick={() => setWiserMode('jobhelp')}
-            className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-medium transition cursor-pointer text-center flex items-center justify-center gap-1.5 ${
-              wiserMode === 'jobhelp'
-                ? 'bg-[#C88A58]/20 text-[#F3D5B5] border border-[#C88A58]/35 shadow-sm font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            <Briefcase className="w-3 h-3" />
-            <span>JD Match &amp; Help</span>
-          </button>
-          <button
+            type="button"
             onClick={() => setWiserMode('standalone_ats')}
-            className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-medium transition cursor-pointer text-center flex items-center justify-center gap-1.5 ${
+            className={`h-7 rounded-md text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
               wiserMode === 'standalone_ats'
-                ? 'bg-blue-500/20 text-blue-300 border border-blue-500/35 shadow-sm font-semibold'
-                : 'text-zinc-400 hover:text-zinc-200'
+                ? 'bg-[#141821] text-zinc-100 border border-white/[0.09]'
+                : 'text-zinc-500 hover:text-zinc-300 border border-transparent'
             }`}
           >
             <FileSearch className="w-3 h-3" />
-            <span>General ATS Audit</span>
+            <span>General Audit</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setWiserMode('jobhelp')}
+            className={`h-7 rounded-md text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+              wiserMode === 'jobhelp'
+                ? 'bg-[#141821] text-zinc-100 border border-white/[0.09]'
+                : 'text-zinc-500 hover:text-zinc-300 border border-transparent'
+            }`}
+          >
+            <Briefcase className="w-3 h-3" />
+            <span>Job Match</span>
           </button>
         </div>
-      </div>
 
-      {/* ── Main scrollable body ──────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-4 min-h-0 text-xs">
-        {/* If JD mode, show textarea with clean styling */}
         {wiserMode === 'jobhelp' && (
-          <div className="space-y-1.5 bg-[#0e111c] border border-white/[0.07] rounded-2xl p-3 shadow-inner">
-            <label className="text-[11px] font-semibold text-zinc-300 flex items-center justify-between">
-              <span className="flex items-center gap-1.5 text-zinc-200">
-                <Briefcase className="w-3.5 h-3.5 text-[#C88A58]" />
-                <span>Target Job Description</span>
-              </span>
-              {jobDescription.length > 0 && (
-                <span className="text-[10px] font-mono text-zinc-500">{jobDescription.length} chars</span>
-              )}
-            </label>
-            <textarea
-              value={jobDescription}
-              onChange={(e) => setJobDescription(e.target.value)}
-              placeholder="Paste job posting or role requirements here to get tailored evidence upgrades..."
-              rows={3}
-              className="w-full bg-[#131726] border border-white/[0.08] rounded-xl px-3 py-2 text-xs text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-[#C88A58]/60 resize-none font-sans leading-relaxed"
-            />
-          </div>
+          <textarea
+            value={jobDescription}
+            onChange={(e) => setJobDescription(e.target.value)}
+            placeholder="Paste target job description..."
+            rows={3}
+            className="w-full bg-[#141821] border border-white/[0.08] focus:border-[#C88A58]/60 rounded-lg px-2.5 py-2 text-[11.5px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none resize-none leading-relaxed"
+          />
         )}
 
-        {/* Trigger analyze button */}
         <button
-          onClick={handleStartAnalysis}
+          type="button"
+          onClick={() => handleStartAnalysis({ forceRefresh: isAnalysisOutdated })}
           disabled={isAnalyzing}
-          className="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-[#C88A58] via-[#B87A46] to-[#A36634] hover:from-[#d49a6a] hover:to-[#c88a58] text-white font-semibold flex items-center justify-center gap-2 shadow-lg shadow-black/40 transition active:scale-[0.99] disabled:opacity-50 cursor-pointer text-xs"
+          className="w-full h-8 rounded-lg bg-[#C88A58] hover:bg-[#B87A47] disabled:opacity-50 text-white text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
         >
           {isAnalyzing ? (
             <>
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              <span>{getAnalysisMessage()}</span>
+              <span>{getStatusMessage()}</span>
             </>
           ) : (
             <>
-              <Zap className="w-3.5 h-3.5" />
-              <span>{score !== null ? 'Re-Analyze with Wiser' : 'Analyze Resume'}</span>
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>
+                {isAnalysisOutdated
+                  ? 'Re-run on latest changes'
+                  : score !== null
+                    ? 'Re-run analysis'
+                    : 'Analyze resume'}
+              </span>
             </>
           )}
         </button>
 
-        {/* Graceful Error Display */}
-        {analysisError && (
-          <div className="bg-rose-500/10 border border-rose-500/25 rounded-xl p-3 text-xs space-y-2 animate-in fade-in">
-            <div className="flex items-center gap-2 text-rose-300 font-semibold">
-              <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-              <span>Analysis notice</span>
-            </div>
-            <p className="text-zinc-300 text-[11px] leading-relaxed">
-              {analysisError}
-            </p>
+        {isAnalysisOutdated && !isAnalyzing && (
+          <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-amber-500/[0.08] border border-amber-500/20 text-[10.5px] text-amber-200">
+            <span>Resume changed since last check.</span>
             <button
               type="button"
-              onClick={handleStartAnalysis}
-              className="text-[11px] font-semibold text-[#D49A6A] hover:underline cursor-pointer block"
+              onClick={() => handleStartAnalysis({ forceRefresh: true })}
+              className="font-semibold text-amber-300 hover:underline cursor-pointer shrink-0"
             >
-              Click here to retry analysis →
+              Update
             </button>
           </div>
         )}
 
-        {/* Results section */}
-        {score !== null && (
-          <div className="space-y-4 pt-1">
-            {/* Score card */}
-            <div className="bg-gradient-to-br from-[#121626] to-[#0d101a] border border-white/[0.09] rounded-2xl p-3.5 flex items-center gap-3.5 shadow-lg">
-              <CompactGauge score={score} />
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-extrabold text-white tracking-tight">{score} / 100</span>
-                  <span
-                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full border font-semibold ${getGradeBadgeCls(
-                      score
-                    )}`}
-                  >
-                    {grade}
-                  </span>
+        {analysisError && (
+          <div className="px-2.5 py-2 rounded-lg bg-rose-500/[0.08] border border-rose-500/20 text-[11px] text-rose-200">
+            {analysisError}
+          </div>
+        )}
+      </div>
+
+      {/* Scrollable Results */}
+      <div className="flex-1 overflow-y-auto px-3.5 pb-4 pt-1 space-y-3 min-h-0">
+        {score !== null ? (
+          <>
+            {/* Compact Score & Diagnosis Row */}
+            <div className="rounded-xl bg-[#141821] border border-white/[0.07] p-3 space-y-2.5">
+              <div className="flex items-center gap-3">
+                <ScoreRing score={score} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-semibold text-zinc-100">{grade}</span>
+                    {isCacheHit && (
+                      <span className="text-[9px] font-mono text-zinc-400 border border-white/[0.08] px-1.5 py-0.5 rounded">
+                        Cached
+                      </span>
+                    )}
+                  </div>
+                  {diagnosis && (
+                    <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-zinc-400">
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${diagnosisDot}`} />
+                      <span className="truncate">{diagnosisLabel}</span>
+                    </div>
+                  )}
                 </div>
-                <p className="text-[11px] text-zinc-400 mt-1 leading-snug">
-                  {wiserMode === 'jobhelp'
-                    ? (currentAnalysis?.job_analysis?.title
-                        ? `Targeting ${currentAnalysis.job_analysis.title}`
-                        : 'Role alignment score')
-                    : 'Objective parseability & quality audit'}
-                </p>
               </div>
+
+              {diagnosis && (
+                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                  {diagnosis.mode === 'optimal' && diagnosis.no_change_reason
+                    ? diagnosis.no_change_reason
+                    : diagnosis.summary}
+                </p>
+              )}
+
+              {(safePendingProposals.length > 0 || canUndo) && (
+                <div className="flex items-center gap-2 pt-0.5">
+                  {safePendingProposals.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleApplyAllSafe}
+                      className="h-7 px-2.5 rounded-md bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Check className="w-3 h-3 stroke-[2.5]" />
+                      <span>Apply safe ({safePendingProposals.length})</span>
+                    </button>
+                  )}
+                  {canUndo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        undo();
+                        toast('Reverted last change.');
+                      }}
+                      className="h-7 px-2.5 rounded-md border border-white/[0.08] text-zinc-300 hover:text-white hover:bg-white/[0.04] text-[11px] cursor-pointer transition-colors"
+                    >
+                      Undo
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
-            {/* Sub-tabs */}
-            <div className="flex items-center border-b border-white/[0.08] gap-4 text-xs px-1">
-              <button
-                onClick={() => setActiveTab('overview')}
-                className={`pb-2 font-medium transition cursor-pointer ${
-                  activeTab === 'overview'
-                    ? 'text-white border-b-2 border-[#C88A58] font-semibold'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                Overview
-              </button>
-              <button
-                onClick={() => setActiveTab('suggestions')}
-                className={`pb-2 font-medium transition cursor-pointer flex items-center gap-1.5 ${
-                  activeTab === 'suggestions'
-                    ? 'text-white border-b-2 border-[#C88A58] font-semibold'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <span>Upgrades</span>
-                {totalUnappliedSuggestions > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-[#C88A58]/25 text-[#F3D5B5] text-[10px] font-mono font-bold">
-                    {totalUnappliedSuggestions}
+            {/* Quiet Findings Disclosure */}
+            {outlierFlags.length > 0 && (
+              <div className="rounded-xl bg-[#141821] border border-white/[0.07] overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowFindings((v) => !v)}
+                  className="w-full px-3 py-2 flex items-center justify-between text-[11px] text-zinc-300 hover:bg-white/[0.02] cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Structural findings ({outlierFlags.length})</span>
                   </span>
+                  {showFindings ? (
+                    <ChevronUp className="w-3.5 h-3.5 text-zinc-500" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
+                  )}
+                </button>
+                {showFindings && (
+                  <div className="px-3 pb-2.5 pt-1.5 border-t border-white/[0.06] space-y-1.5">
+                    {outlierFlags.map((fl, idx) => (
+                      <div key={`${fl.code}-${idx}`} className="flex items-start gap-2 text-[11px] text-zinc-400 leading-snug">
+                        <span
+                          className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${
+                            fl.severity === 'critical'
+                              ? 'bg-rose-400'
+                              : fl.severity === 'warning'
+                                ? 'bg-amber-400'
+                                : 'bg-zinc-500'
+                          }`}
+                        />
+                        <span>{fl.message}</span>
+                      </div>
+                    ))}
+                  </div>
                 )}
-              </button>
-              <button
-                onClick={() => setActiveTab('keywords')}
-                className={`pb-2 font-medium transition cursor-pointer ${
-                  activeTab === 'keywords'
-                    ? 'text-white border-b-2 border-[#C88A58] font-semibold'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                Keywords
-              </button>
+              </div>
+            )}
+
+            {/* Tabs */}
+            <div className="flex items-center gap-4 border-b border-white/[0.07] text-[11.5px]">
+              {[
+                { key: 'plan', label: totalPendingCount > 0 ? `Plan (${totalPendingCount})` : 'Plan' },
+                { key: 'summary', label: 'Summary' },
+                { key: 'keywords', label: 'Keywords' },
+              ].map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setActiveTab(t.key)}
+                  className={`pb-2 transition-colors cursor-pointer border-b-2 -mb-px ${
+                    activeTab === t.key
+                      ? 'text-zinc-100 border-[#C88A58] font-medium'
+                      : 'text-zinc-500 border-transparent hover:text-zinc-300'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
             </div>
 
-            {/* TAB: OVERVIEW */}
-            {activeTab === 'overview' && (
-              <div className="space-y-3.5">
+            {/* TAB: PLAN */}
+            {activeTab === 'plan' && (
+              <div className="space-y-2.5">
+                {visibleProposals.length === 0 && legacySections.length === 0 ? (
+                  <div className="rounded-xl bg-[#141821] border border-white/[0.07] p-5 text-center space-y-1.5">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-400 mx-auto" />
+                    <p className="text-xs font-medium text-zinc-200">Everything looks clean</p>
+                    <p className="text-[11px] text-zinc-500">
+                      No unnecessary rewrites or formatting edits suggested.
+                    </p>
+                    {(dismissedProposalKeys?.length > 0 || dismissedSuggestionKeys?.length > 0) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearDismissedProposals();
+                          clearDismissedSuggestions();
+                        }}
+                        className="text-[11px] text-[#D49A6A] hover:underline cursor-pointer pt-1"
+                      >
+                        Restore dismissed items
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    {visibleProposals.map((prop) => {
+                      const pid = String(prop.id);
+                      const isApplied = appliedProposalKeys?.includes(pid);
+                      const label = ACTION_LABELS[prop.action_type] || 'Edit';
+                      const draftMap = clarifyDrafts[pid] || {};
+                      const isRefining = refiningProposalId === pid;
+                      const hasQuestions = Array.isArray(prop.missing_information) && prop.missing_information.length > 0;
+                      const hasRetained = Array.isArray(prop.retained_facts) && prop.retained_facts.length > 0;
+                      const hasDropped = Array.isArray(prop.dropped_facts) && prop.dropped_facts.length > 0;
+
+                      return (
+                        <div
+                          key={pid}
+                          className={`rounded-xl bg-[#141821] border p-3 space-y-2 ${
+                            isApplied
+                              ? 'border-emerald-500/25'
+                              : hasDropped || prop.risk_level === 'high'
+                                ? 'border-amber-500/30'
+                                : 'border-white/[0.07]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-[9.5px] font-mono uppercase tracking-wider text-zinc-300 bg-white/[0.05] border border-white/[0.07] px-1.5 py-0.5 rounded shrink-0">
+                                {label}
+                              </span>
+                              {prop.auto_apply_safe && !isApplied && (
+                                <span className="text-[9.5px] font-mono text-emerald-400">Safe</span>
+                              )}
+                              {prop.risk_level === 'high' && !isApplied && (
+                                <span className="text-[9.5px] font-mono text-amber-300">Verify</span>
+                              )}
+                            </div>
+                            {!isApplied && (
+                              <button
+                                type="button"
+                                onClick={() => dismissProposal(pid)}
+                                className="p-0.5 text-zinc-600 hover:text-zinc-300 rounded cursor-pointer"
+                                title="Keep original"
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="text-[11.5px] font-medium text-zinc-100 leading-snug">
+                            {prop.title || prop.section_title || label}
+                          </div>
+
+                          {prop.before_preview?.length > 0 && (
+                            <div className="pl-2.5 border-l border-zinc-700 space-y-0.5 text-[10.5px] text-zinc-500">
+                              {prop.before_preview.slice(0, 5).map((b, i) => (
+                                <div key={i} className="leading-snug">{b}</div>
+                              ))}
+                            </div>
+                          )}
+
+                          {prop.after_preview?.length > 0 && (
+                            <div className="pl-2.5 border-l-2 border-emerald-500/50 space-y-0.5 text-[11px] text-zinc-200">
+                              {prop.after_preview.map((a, i) => (
+                                <div key={i} className="leading-snug">{a}</div>
+                              ))}
+                            </div>
+                          )}
+
+                          {(hasRetained || hasDropped) && (
+                            <div className="flex flex-wrap gap-1 pt-0.5">
+                              {prop.retained_facts.slice(0, 8).map((f) => (
+                                <span
+                                  key={`r-${f}`}
+                                  className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.03] text-zinc-400 border border-white/[0.06]"
+                                >
+                                  {f}
+                                </span>
+                              ))}
+                              {prop.dropped_facts.slice(0, 5).map((f) => (
+                                <span
+                                  key={`d-${f}`}
+                                  className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/25"
+                                >
+                                  Missing: {f}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          {prop.rationale && (
+                            <p className="text-[10.5px] text-zinc-500 leading-snug">{prop.rationale}</p>
+                          )}
+
+                          {!isApplied && hasQuestions && (
+                            <div className="pt-2 border-t border-white/[0.06] space-y-1.5">
+                              <div className="flex items-center gap-1 text-[9.5px] font-mono uppercase tracking-wider text-zinc-400">
+                                <HelpCircle className="w-3 h-3 text-[#D49A6A]" />
+                                <span>Clarify (optional)</span>
+                              </div>
+                              {prop.missing_information.slice(0, 2).map((q, qi) => (
+                                <input
+                                  key={qi}
+                                  type="text"
+                                  value={draftMap[q] || ''}
+                                  onChange={(e) =>
+                                    setClarifyDrafts((prev) => ({
+                                      ...prev,
+                                      [pid]: { ...(prev[pid] || {}), [q]: e.target.value },
+                                    }))
+                                  }
+                                  placeholder={q}
+                                  className="w-full bg-[#090B11] border border-white/[0.08] focus:border-[#C88A58]/60 rounded-md px-2 py-1 text-[10.5px] text-zinc-100 placeholder:text-zinc-600 focus:outline-none"
+                                />
+                              ))}
+                              <button
+                                type="button"
+                                disabled={isRefining}
+                                onClick={() => handleRefineProposal(prop)}
+                                className="h-6 px-2 rounded-md border border-[#C88A58]/35 text-[#D49A6A] hover:bg-[#C88A58]/10 text-[10px] font-medium flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                              >
+                                {isRefining && <Loader2 className="w-3 h-3 animate-spin" />}
+                                <span>Refine</span>
+                              </button>
+                            </div>
+                          )}
+
+                          <div className="pt-1.5 border-t border-white/[0.05] flex items-center justify-between">
+                            {isApplied ? (
+                              <span className="text-[10.5px] text-emerald-400 font-medium flex items-center gap-1">
+                                <Check className="w-3 h-3" /> Applied
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (prop.section_id) {
+                                    setActiveSectionId(prop.section_id);
+                                    setHighlightedSectionId(prop.section_id);
+                                  }
+                                }}
+                                className="text-[10.5px] text-zinc-500 hover:text-zinc-200 cursor-pointer"
+                              >
+                                {prop.section_id ? 'Open section' : ''}
+                              </button>
+                            )}
+                            {!isApplied && prop.action_type !== 'clarification_request' && (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => dismissProposal(pid)}
+                                  className="h-6 px-2 rounded-md text-[10.5px] text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] cursor-pointer"
+                                >
+                                  Keep
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleApplyProposal(prop)}
+                                  className="h-6 px-2.5 rounded-md bg-emerald-600/90 hover:bg-emerald-500 text-white text-[10.5px] font-medium cursor-pointer"
+                                >
+                                  {prop.action_type === 'section_remove_flagged' ? 'Hide' : 'Apply'}
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {/* Legacy bullet suggestions (deduplicated) */}
+                    {legacySections.map((sec) =>
+                      sec.suggestions.map((sug) => {
+                        const sid = String(sug.id);
+                        const isApplied = appliedSuggestionKeys?.includes(sid);
+                        return (
+                          <div key={sid} className="rounded-xl bg-[#141821] border border-white/[0.07] p-3 space-y-2">
+                            <span className="text-[9.5px] font-mono uppercase tracking-wider text-zinc-400">
+                              {sec.section_title}
+                            </span>
+                            <div className="pl-2.5 border-l border-zinc-700 text-[10.5px] text-zinc-500">
+                              {String(sug.original_text || '').replace(/<[^>]+>/g, '').trim()}
+                            </div>
+                            <div
+                              className="pl-2.5 border-l-2 border-emerald-500/50 text-[11px] text-zinc-200"
+                              dangerouslySetInnerHTML={{ __html: sug.enhanced_html }}
+                            />
+                            <div className="flex justify-end gap-1.5 pt-1 border-t border-white/[0.05]">
+                              {isApplied ? (
+                                <span className="text-[10.5px] text-emerald-400 flex items-center gap-1">
+                                  <Check className="w-3 h-3" /> Applied
+                                </span>
+                              ) : (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => dismissSuggestion(sid)}
+                                    className="h-6 px-2 text-[10.5px] text-zinc-400 hover:text-zinc-100 cursor-pointer"
+                                  >
+                                    Keep
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleApplyLegacySuggestion(sug, sec.section_id)}
+                                    className="h-6 px-2.5 rounded-md bg-emerald-600/90 hover:bg-emerald-500 text-white text-[10.5px] font-medium cursor-pointer"
+                                  >
+                                    Apply
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* TAB: SUMMARY */}
+            {activeTab === 'summary' && (
+              <div className="space-y-3">
                 {atsCheck?.category_scores && (
-                  <div className="space-y-2.5 bg-[#0e111c] border border-white/[0.06] rounded-2xl p-3.5">
-                    <span className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider">
-                      Evaluation Breakdown
-                    </span>
+                  <div className="rounded-xl bg-[#141821] border border-white/[0.07] p-3 space-y-2.5">
                     {Object.entries(atsCheck.category_scores).map(([cat, val]) => (
                       <div key={cat} className="space-y-1">
                         <div className="flex justify-between text-[11px]">
                           <span className="text-zinc-300 capitalize">{cat.replace(/_/g, ' ')}</span>
-                          <span className="font-mono text-zinc-400">{val}%</span>
+                          <span className="font-mono text-zinc-400 tabular-nums">{val}%</span>
                         </div>
-                        <div className="w-full h-1.5 bg-white/[0.06] rounded-full overflow-hidden">
+                        <div className="w-full h-1 bg-white/[0.07] rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-gradient-to-r from-blue-500 via-[#C88A58] to-emerald-400 rounded-full"
+                            className="h-full bg-[#C88A58] rounded-full transition-all duration-300"
                             style={{ width: `${val}%` }}
                           />
                         </div>
@@ -635,337 +914,97 @@ export default function WiserAnalysisPanel({ onClose, isLocked = false }) {
                     ))}
                   </div>
                 )}
-
-                {/* Improvements or Critical Issues */}
                 {(atsCheck?.improvements || atsCheck?.critical_issues) && (
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-bold uppercase text-amber-400 tracking-wider flex items-center gap-1.5">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      <span>Key Areas for Improvement</span>
+                  <div className="rounded-xl bg-[#141821] border border-white/[0.07] p-3 space-y-1.5">
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                      Notes
                     </span>
-                    <ul className="space-y-1.5 bg-amber-500/5 border border-amber-500/20 rounded-2xl p-3">
-                      {(atsCheck.improvements || atsCheck.critical_issues).map((item, idx) => (
-                        <li key={idx} className="text-[11px] text-zinc-300 flex items-start gap-2 leading-relaxed">
-                          <span className="text-amber-400 mt-0.5">•</span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {(atsCheck.improvements || atsCheck.critical_issues).map((item, idx) => (
+                      <p key={idx} className="text-[11px] text-zinc-300 leading-relaxed">
+                        • {item}
+                      </p>
+                    ))}
                   </div>
-                )}
-              </div>
-            )}
-
-            {/* TAB: SUGGESTIONS */}
-            {activeTab === 'suggestions' && (
-              <div className="space-y-3.5">
-                {/* Header row with context pill */}
-                <div className="flex items-center justify-between gap-2 pb-1 border-b border-white/[0.04]">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[11px] font-semibold text-zinc-200">Actionable Upgrades</span>
-                    {totalUnappliedSuggestions > 0 ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-[#C88A58]/20 text-[#F3D5B5] font-semibold border border-[#C88A58]/30">
-                        {totalUnappliedSuggestions} pending
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/10 text-emerald-400 font-medium border border-emerald-500/20 flex items-center gap-1">
-                        <Check className="w-2.5 h-2.5" /> All applied
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {totalUnappliedSuggestions > 0 && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={handleDismissAllSuggestions}
-                          className="text-[10px] text-zinc-400 hover:text-zinc-200 transition font-medium cursor-pointer"
-                          title="Dismiss all recommendations"
-                        >
-                          Dismiss All
-                        </button>
-                        <span className="text-zinc-600 text-xs">|</span>
-                        <button
-                          type="button"
-                          onClick={handleApplyAllSuggestions}
-                          className="text-[10px] text-[#F3D5B5] hover:underline font-semibold cursor-pointer flex items-center gap-1 bg-[#C88A58]/20 px-2 py-0.5 rounded-lg border border-[#C88A58]/35"
-                        >
-                          <Check className="w-3 h-3" />
-                          <span>Apply All</span>
-                        </button>
-                      </>
-                    )}
-                    {dismissedSuggestionKeys?.length > 0 && totalUnappliedSuggestions === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          clearDismissedSuggestions();
-                          toast('Restored dismissed suggestions', { icon: '↩️' });
-                        }}
-                        className="text-[10px] text-zinc-400 hover:text-zinc-200 font-medium cursor-pointer"
-                      >
-                        Undo Dismiss ({dismissedSuggestionKeys.length})
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {sectionEnhancements.length === 0 || totalActiveSuggestions === 0 ? (
-                  <div className="text-center py-8 text-zinc-500 text-[11px] space-y-2.5 bg-[#101322]/60 border border-white/[0.05] rounded-2xl p-5">
-                    <div className="w-9 h-9 rounded-full bg-emerald-500/10 text-emerald-400 mx-auto flex items-center justify-center border border-emerald-500/20">
-                      <Check className="w-4 h-4 stroke-[3]" />
-                    </div>
-                    <p className="text-zinc-200 font-semibold text-xs">All bullets look strong and verified!</p>
-                    <p className="text-zinc-400 text-[10px] leading-relaxed max-w-xs mx-auto">
-                      Wiser strictly avoids cosmetic or lateral edits. No unnecessary rephrasing or bolding required for your resume.
-                    </p>
-                    {dismissedSuggestionKeys?.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          clearDismissedSuggestions();
-                          toast('Restored dismissed suggestions', { icon: '↩️' });
-                        }}
-                        className="text-[10px] text-[#D49A6A] hover:underline cursor-pointer block mx-auto pt-1"
-                      >
-                        Restore {dismissedSuggestionKeys.length} dismissed suggestions
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  sectionEnhancements.map((sec) => {
-                    const visibleSuggestions = (sec.suggestions || []).filter((sug) => {
-                      const sid = String(sug.id);
-                      const isApplied = appliedSuggestionKeys?.includes(sid);
-                      const isDismissed = dismissedSuggestionKeys?.includes(sid) && !isApplied;
-                      return !isDismissed;
-                    });
-
-                    if (visibleSuggestions.length === 0) return null;
-
-                    return (
-                      <div key={sec.section_id} className="space-y-2.5 pt-1">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-bold uppercase text-zinc-400 tracking-wider flex items-center gap-1.5">
-                            <Layers className="w-3 h-3 text-[#C88A58]" />
-                            <span>{sec.section_title}</span>
-                          </span>
-                        </div>
-
-                        {visibleSuggestions.map((sug) => {
-                          const sid = String(sug.id);
-                          const isApplied = appliedSuggestionKeys?.includes(sid);
-                          const isExpanded = expandedAppliedIds.has(sid);
-
-                          if (isApplied && !isExpanded) {
-                            const cleanSnippet = (sug.enhanced_html || sug.original_text || '')
-                              .replace(/<[^>]+>/g, '')
-                              .trim();
-                            return (
-                              <div
-                                key={sug.id}
-                                className="bg-[#0e121e] border border-emerald-500/25 rounded-xl px-3 py-2 flex items-center justify-between gap-2.5 transition hover:border-emerald-500/40 shadow-sm"
-                              >
-                                <div className="flex items-center gap-2 min-w-0 flex-1">
-                                  <div className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
-                                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                                  </div>
-                                  <span className="text-[10px] font-bold text-emerald-400 shrink-0 uppercase tracking-wider font-mono">
-                                    Applied
-                                  </span>
-                                  <span className="text-[11px] text-zinc-400 truncate font-normal">
-                                    {cleanSnippet}
-                                  </span>
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleExpandApplied(sid)}
-                                  className="text-zinc-500 hover:text-zinc-300 p-1 rounded hover:bg-white/[0.05] transition cursor-pointer shrink-0"
-                                  title="Expand applied details"
-                                >
-                                  <ChevronDown className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            );
-                          }
-
-                          return (
-                            <div
-                              key={sug.id}
-                              className={`border rounded-2xl p-3.5 space-y-3 transition shadow-md ${
-                                isApplied
-                                  ? 'bg-[#0e121e] border-emerald-500/30'
-                                  : 'bg-[#101322] border-white/[0.09] hover:border-white/[0.16]'
-                              }`}
-                            >
-                              {/* Card Header */}
-                              <div className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-1.5">
-                                  {isApplied ? (
-                                    <span className="text-[10px] font-semibold text-emerald-400 flex items-center gap-1">
-                                      <Check className="w-3 h-3 stroke-[3]" /> Applied to Resume
-                                    </span>
-                                  ) : (
-                                    <span className="text-[10px] font-medium text-[#F3D5B5] flex items-center gap-1.5 bg-[#C88A58]/15 px-2 py-0.5 rounded-lg border border-[#C88A58]/30">
-                                      <Zap className="w-3 h-3 text-[#D49A6A]" />
-                                      <span>Upgrade Recommendation</span>
-                                    </span>
-                                  )}
-                                </div>
-
-                                {isApplied ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => toggleExpandApplied(sid)}
-                                    className="text-zinc-500 hover:text-zinc-300 p-1 rounded hover:bg-white/[0.05] transition cursor-pointer flex items-center gap-1 text-[10px]"
-                                    title="Minimize"
-                                  >
-                                    <span>Minimize</span>
-                                    <ChevronUp className="w-3 h-3" />
-                                  </button>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDismissSingleSuggestion(sug.id)}
-                                    className="text-zinc-500 hover:text-zinc-300 p-1 rounded-lg hover:bg-white/[0.06] transition cursor-pointer"
-                                    title="Dismiss suggestion"
-                                  >
-                                    <X className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-                              </div>
-
-                              {/* Two-tone Content Box: Original vs Upgrade */}
-                              <div className="space-y-2">
-                                {/* Current text block (dimmed, clean, no strike-through) */}
-                                <div className="bg-[#090b14]/90 rounded-xl p-2.5 border border-white/[0.05] space-y-1">
-                                  <div className="text-[9px] font-mono text-zinc-500 uppercase tracking-wider font-semibold">
-                                    Current Bullet
-                                  </div>
-                                  <div className="text-[11px] text-zinc-400 leading-relaxed">
-                                    {sug.original_text?.replace(/<[^>]+>/g, '').trim()}
-                                  </div>
-                                </div>
-
-                                {/* Upgraded text block (clean emerald container) */}
-                                <div className="bg-emerald-500/[0.07] rounded-xl p-2.5 border border-emerald-500/25 space-y-1">
-                                  <div className="text-[9px] font-mono text-emerald-400 uppercase tracking-wider font-semibold flex items-center gap-1">
-                                    <CheckCircle className="w-2.5 h-2.5" />
-                                    <span>Suggested Upgrade</span>
-                                  </div>
-                                  <div
-                                    className="text-[11px] text-emerald-200 font-medium leading-relaxed"
-                                    dangerouslySetInnerHTML={{ __html: sug.enhanced_html }}
-                                  />
-                                </div>
-                              </div>
-
-                              {/* Target Relevance Callout */}
-                              {(sug.relevance_to_role || sug.reasoning) && (
-                                <div className="bg-white/[0.02] border border-white/[0.05] rounded-xl p-2 flex items-start gap-2 text-[10px] text-zinc-400">
-                                  <span className="text-[#D49A6A] font-semibold shrink-0 font-mono">🎯 Why:</span>
-                                  <span className="leading-snug text-zinc-300">
-                                    {sug.relevance_to_role || sug.reasoning}
-                                  </span>
-                                </div>
-                              )}
-
-                              {/* Action Footer */}
-                              <div className="pt-1 flex items-center justify-between gap-2 border-t border-white/[0.04]">
-                                <button
-                                  onClick={() => handleReviewAndApply(sec.section_id)}
-                                  className="text-[10px] text-[#D49A6A] hover:underline font-medium flex items-center gap-1 cursor-pointer"
-                                  title="Open this section in the text editor"
-                                >
-                                  <span>Review in Editor ›</span>
-                                </button>
-
-                                <div className="flex items-center gap-2">
-                                  {!isApplied && (
-                                    <>
-                                      <button
-                                        onClick={() => handleDismissSingleSuggestion(sug.id)}
-                                        className="px-2 py-1 text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.05] rounded-lg text-[10px] font-medium transition cursor-pointer"
-                                        title="Dismiss"
-                                      >
-                                        Dismiss
-                                      </button>
-                                      <button
-                                        onClick={() => handleApplySingleSuggestion(sug, sec.section_id)}
-                                        className="px-3 py-1 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white rounded-lg text-[10px] font-semibold transition cursor-pointer flex items-center gap-1 shadow-sm active:scale-[0.98]"
-                                        title="Apply upgrade directly to your resume"
-                                      >
-                                        <Check className="w-3 h-3 stroke-[3]" />
-                                        <span>Apply</span>
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    );
-                  })
                 )}
               </div>
             )}
 
             {/* TAB: KEYWORDS */}
             {activeTab === 'keywords' && (
-              <div className="space-y-4">
-                {/* Missing / Recommended Keywords */}
-                <div className="space-y-2 bg-[#0e111c] border border-white/[0.06] rounded-2xl p-3.5">
-                  <span className="text-[10px] font-bold uppercase text-amber-400 tracking-wider flex items-center gap-1.5">
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Missing Skills &amp; Keywords (Click to Add)</span>
+              <div className="space-y-3">
+                <div className="rounded-xl bg-[#141821] border border-white/[0.07] p-3 space-y-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                    Missing / Recommended
                   </span>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {((atsCheck?.missing_keywords || atsCheck?.recommended_keywords) || []).map((kw) => {
+                  <div className="flex flex-wrap gap-1.5">
+                    {(atsCheck?.missing_keywords || atsCheck?.recommended_keywords || []).map((kw) => {
                       const isAdded = addedKeywords.has(kw);
                       return (
                         <button
                           key={kw}
+                          type="button"
                           onClick={() => !isAdded && handleAddKeyword(kw)}
                           disabled={isAdded}
-                          className={`px-2.5 py-1 rounded-xl text-[11px] font-medium transition cursor-pointer flex items-center gap-1.5 border active:scale-[0.97] ${
+                          className={`px-2 py-1 rounded-md text-[10.5px] border flex items-center gap-1 transition-colors cursor-pointer ${
                             isAdded
-                              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400 cursor-default'
-                              : 'bg-amber-500/10 border-amber-500/30 text-amber-300 hover:bg-amber-500/20'
+                              ? 'border-emerald-500/25 text-emerald-400 bg-emerald-500/[0.06] cursor-default'
+                              : 'border-white/[0.08] text-zinc-200 bg-white/[0.03] hover:border-[#C88A58]/50'
                           }`}
                         >
-                          {isAdded ? <Check className="w-3 h-3 stroke-[3]" /> : <Plus className="w-3 h-3" />}
+                          {isAdded ? <Check className="w-3 h-3" /> : <Plus className="w-3 h-3 text-zinc-500" />}
                           <span>{kw}</span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
-
-                {/* Matched Keywords */}
-                <div className="space-y-2 bg-[#0e111c] border border-white/[0.06] rounded-2xl p-3.5">
-                  <span className="text-[10px] font-bold uppercase text-emerald-400 tracking-wider flex items-center gap-1.5">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Matched in Resume</span>
+                <div className="rounded-xl bg-[#141821] border border-white/[0.07] p-3 space-y-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                    Matched
                   </span>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
+                  <div className="flex flex-wrap gap-1.5">
                     {(atsCheck?.matched_keywords || []).map((kw) => (
                       <span
                         key={kw}
-                        className="px-2.5 py-1 rounded-xl text-[11px] font-medium bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 flex items-center gap-1.5"
+                        className="px-2 py-1 rounded-md text-[10.5px] border border-emerald-500/20 text-emerald-300 bg-emerald-500/[0.05]"
                       >
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>{kw}</span>
+                        {kw}
                       </span>
                     ))}
                   </div>
                 </div>
               </div>
             )}
+          </>
+        ) : (
+          <div className="rounded-xl bg-[#141821] border border-white/[0.07] p-5 text-center space-y-2 mt-2">
+            <p className="text-xs font-medium text-zinc-200">Ready to review your current resume</p>
+            <p className="text-[11px] text-zinc-500 leading-relaxed">
+              Run a General Audit for structure, chronology, and clarity, or paste a job description to check alignment.
+            </p>
+            <p className="text-[10px] font-mono text-zinc-500 pt-1">
+              Tip: Press Ctrl+L inside any bullet or editor for quick edits.
+            </p>
           </div>
         )}
       </div>
+
+      {planStatus && (
+        <div className="px-3.5 py-2 border-t border-white/[0.06] flex items-center justify-between text-[10px] font-mono text-zinc-500 shrink-0">
+          <span>
+            {wiserMode === 'jobhelp'
+              ? `Job Match: ${planStatus?.remaining?.wiser_job_help ?? 0} left`
+              : `Audit: ${planStatus?.remaining?.wiser_ats ?? 0} left`}
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsPricingModalOpen(true)}
+            className="text-zinc-400 hover:text-[#D49A6A] cursor-pointer"
+          >
+            Plan
+          </button>
+        </div>
+      )}
 
       {isPricingModalOpen && (
         <PricingModal isOpen={isPricingModalOpen} onClose={() => setIsPricingModalOpen(false)} />

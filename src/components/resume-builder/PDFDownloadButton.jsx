@@ -5,7 +5,7 @@ import { Download, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useResumeStore } from '@/lib/resume/store';
 import { generateResumeDocumentHtml } from '@/lib/resume/renderDocument';
-import { exportsApi } from '@/lib/api';
+import { exportsApi, formatDownloadFilename } from '@/lib/api';
 
 export default function PDFDownloadButton() {
   const [isLoading, setIsLoading] = useState(false);
@@ -28,7 +28,8 @@ export default function PDFDownloadButton() {
         html: fullHtml,
       });
 
-      await exportsApi.downloadFile(record.id, record.file_name);
+      const cleanDownloadName = record.download_name || formatDownloadFilename(resumeName, 'pdf', record.file_name);
+      await exportsApi.downloadFile(record.id, cleanDownloadName);
       toast.success('PDF downloaded successfully!', { id: toastId });
     } catch (err) {
       console.error('PDF generation error:', err);

@@ -334,7 +334,7 @@ export const resumesApi = {
     return data;
   },
 
-  async analyzeJobDescription({ resumeId, jobDescription, currentResumeOverride = null, appliedBulletIds = [] }) {
+  async analyzeJobDescription({ resumeId, jobDescription, currentResumeOverride = null, appliedBulletIds = [], templateKey = null, forceRefresh = false, clientSignature = null }) {
     return fetchApi('/resumes/analyze-jd', {
       method: 'POST',
       body: JSON.stringify({
@@ -343,17 +343,62 @@ export const resumesApi = {
         current_resume_override: currentResumeOverride,
         applied_bullet_ids: appliedBulletIds,
         include_all_user_resumes: false,
+        template_key: templateKey || null,
+        force_refresh: Boolean(forceRefresh),
+        client_signature: clientSignature || null,
       }),
     });
   },
 
-  async analyzeStandaloneAts({ resumeId, currentResumeOverride = null, appliedBulletIds = [] }) {
+  async analyzeStandaloneAts({ resumeId, currentResumeOverride = null, appliedBulletIds = [], templateKey = null, forceRefresh = false, clientSignature = null }) {
     return fetchApi('/resumes/analyze-ats', {
       method: 'POST',
       body: JSON.stringify({
         resume_id: resumeId || null,
         current_resume_override: currentResumeOverride,
         applied_bullet_ids: appliedBulletIds,
+        template_key: templateKey || null,
+        force_refresh: Boolean(forceRefresh),
+        client_signature: clientSignature || null,
+      }),
+    });
+  },
+
+  async inlineEdit({ text, instruction, mode = 'plain_text', sectionTitle = '', resumeId = null }) {
+    return fetchApi('/resumes/inline-edit', {
+      method: 'POST',
+      body: JSON.stringify({
+        text,
+        instruction,
+        mode,
+        section_title: sectionTitle || '',
+        resume_id: resumeId || null,
+      }),
+    });
+  },
+
+  async inlineEditObject({ item, sectionType = 'experience', instruction, sectionTitle = '', resumeId = null }) {
+    return fetchApi('/resumes/inline-edit-object', {
+      method: 'POST',
+      body: JSON.stringify({
+        item,
+        section_type: sectionType,
+        instruction,
+        section_title: sectionTitle || '',
+        resume_id: resumeId || null,
+      }),
+    });
+  },
+
+  async refineWiserProposal({ resumeId, proposal, answers, jobDescription = null, currentResumeOverride = null }) {
+    return fetchApi('/resumes/wiser-refine', {
+      method: 'POST',
+      body: JSON.stringify({
+        resume_id: resumeId || null,
+        proposal,
+        answers: answers || {},
+        job_description: jobDescription || null,
+        current_resume_override: currentResumeOverride,
       }),
     });
   },
@@ -438,6 +483,23 @@ export const templatesApi = {
 };
 
 // ─── Exports API ─────────────────────────────────────────────────────────────
+export function formatDownloadFilename(resumeName, fileType = 'pdf', fallback = 'resume.pdf') {
+  const ext = String(fileType || 'pdf').trim().toLowerCase().replace(/^\./, '') || 'pdf';
+  let raw = String(resumeName || '').trim();
+  if (!raw && fallback) {
+    raw = String(fallback).replace(/\.[^.]+$/, '');
+  }
+  let cleaned = raw
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[ .]+|[ .]+$/g, '');
+  if (cleaned.toLowerCase().endsWith(`.${ext}`)) {
+    cleaned = cleaned.slice(0, -(ext.length + 1)).replace(/^[ .]+|[ .]+$/g, '');
+  }
+  if (!cleaned) cleaned = 'Resume';
+  return `${cleaned.slice(0, 120).trim()}.${ext}`;
+}
+
 export const exportsApi = {
   async list() {
     return fetchApi('/exports');
@@ -495,11 +557,23 @@ export const exportsApi = {
       throw new Error(data?.detail || data?.error || 'Failed to download file');
     }
 
+    let resolvedFilename = defaultFilename;
+    const cd = res.headers.get('content-disposition');
+    if (cd) {
+      const utf8Match = cd.match(/filename\*=UTF-8''([^;]+)/i);
+      const basicMatch = cd.match(/filename="([^"]+)"/i) || cd.match(/filename=([^;]+)/i);
+      if (utf8Match?.[1]) {
+        try { resolvedFilename = decodeURIComponent(utf8Match[1].trim()); } catch {}
+      } else if (basicMatch?.[1]) {
+        resolvedFilename = basicMatch[1].trim().replace(/^["']|["']$/g, '');
+      }
+    }
+
     const blob = await res.blob();
     const blobUrl = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = blobUrl;
-    link.download = defaultFilename;
+    link.download = resolvedFilename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);

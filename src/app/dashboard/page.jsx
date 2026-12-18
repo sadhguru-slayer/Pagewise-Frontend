@@ -567,7 +567,7 @@ export default function DashboardPage() {
 
       if (res && res.id) {
         toast.success('PDF generated! Downloading...');
-        await exportsApi.downloadFile(res.id, res.file_name || `${detail.name}.pdf`);
+        await exportsApi.downloadFile(res.id, res.download_name || `${detail.name || 'Resume'}.pdf`);
         loadDashboardData();
       }
     } catch (err) {
@@ -1497,7 +1497,7 @@ export default function DashboardPage() {
                             <td className="py-3.5 px-4 text-right">
                               <div className="flex items-center justify-end gap-2">
                                 <button
-                                  onClick={() => exportsApi.downloadFile(exp.id, exp.file_name)}
+                                  onClick={() => exportsApi.downloadFile(exp.id, exp.download_name || `${exp.resume_name || 'Resume'}.${exp.file_type || 'pdf'}`)}
                                   className="px-2.5 py-1 bg-white/[0.06] hover:bg-white hover:text-zinc-950 rounded-lg text-xs font-semibold text-zinc-100 transition-all flex items-center gap-1 cursor-pointer"
                                   title="Download this file"
                                 >

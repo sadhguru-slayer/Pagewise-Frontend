@@ -27,6 +27,7 @@ import { useResumeStore } from '@/lib/resume/store';
 import { applyWiserEnhancementsToSections } from '@/lib/resume/applyWiserEnhancements';
 import { renderTiptapJson } from '@/lib/resume/renderTiptap';
 import { renderStructuredSectionHtml, isStructuredSection } from '@/lib/resume/sectionSchemas';
+import { buildCurrentResumeSnapshot } from '@/lib/resume/buildResumeSnapshot';
 import PricingModal from '@/components/pricing/PricingModal';
 
 /* ─── ATS Score SVG Gauge ─────────────────────────────────────────── */
@@ -280,49 +281,29 @@ export default function JDAnalyzerModal({
         jobDescription: jobDescription.trim(),
       };
       if (resumeId) {
-        const {
-          sections: latestSections,
-          header: latestHeader,
-          settings: latestSettings,
-          resumeName: latestName,
-          isDirty: latestIsDirty,
-        } = useResumeStore.getState();
-
-        // If there are pending changes in store, flush save to DB
-        if (latestIsDirty) {
+        const storeState = useResumeStore.getState();
+        if (storeState.isDirty && !isLocked) {
           try {
             await resumesApi.update(resumeId, {
-              name: latestName,
-              headerJson: latestHeader,
-              settingsJson: latestSettings,
-              sectionsJson: latestSections,
+              name: storeState.resumeName,
+              headerJson: storeState.header,
+              settingsJson: storeState.settings,
+              sectionsJson: storeState.sections,
             });
             useResumeStore.getState().markSaved(new Date().toISOString());
           } catch (e) {
             console.warn('Auto-save prior to analysis failed:', e);
           }
         }
-
-        payload.currentResumeOverride = {
-          id: resumeId,
-          name: latestName,
-          header_json: latestHeader,
-          settings_json: latestSettings,
-          sections_json: latestSections.map((sec) => ({
-            id: sec.id,
-            title: sec.title,
-            content: sec.content,
-            contentHtml: (() => {
-              if (isStructuredSection(sec) && Array.isArray(sec.items) && sec.items.length > 0) {
-                return renderStructuredSectionHtml(sec, latestSettings) || sec.contentHtml || '';
-              }
-              return typeof sec.content === 'string'
-                ? sec.content
-                : renderTiptapJson(sec.content) || sec.contentHtml || '';
-            })(),
-            items: isStructuredSection(sec) ? (sec.items || []) : undefined,
-          })),
-        };
+        const snap = buildCurrentResumeSnapshot(useResumeStore.getState());
+        payload.currentResumeOverride = snap.currentResumeOverride;
+        payload.appliedBulletIds = snap.appliedBulletIds;
+        payload.templateKey = storeState.settings?.templateKey || null;
+        payload.clientSignature = snap.clientSignature;
+        payload.forceRefresh = Boolean(
+          storeState.lastAnalyzedSignature &&
+          storeState.lastAnalyzedSignature !== snap.clientSignature
+        );
       }
 
       const res = await resumesApi.analyzeJobDescription(payload);
@@ -362,48 +343,29 @@ export default function JDAnalyzerModal({
         resumeId: effectiveResumeId || null,
       };
       if (resumeId) {
-        const {
-          sections: latestSections,
-          header: latestHeader,
-          settings: latestSettings,
-          resumeName: latestName,
-          isDirty: latestIsDirty,
-        } = useResumeStore.getState();
-
-        if (latestIsDirty) {
+        const storeState = useResumeStore.getState();
+        if (storeState.isDirty && !isLocked) {
           try {
             await resumesApi.update(resumeId, {
-              name: latestName,
-              headerJson: latestHeader,
-              settingsJson: latestSettings,
-              sectionsJson: latestSections,
+              name: storeState.resumeName,
+              headerJson: storeState.header,
+              settingsJson: storeState.settings,
+              sectionsJson: storeState.sections,
             });
             useResumeStore.getState().markSaved(new Date().toISOString());
           } catch (e) {
             console.warn('Auto-save prior to analysis failed:', e);
           }
         }
-
-        payload.currentResumeOverride = {
-          id: resumeId,
-          name: latestName,
-          header_json: latestHeader,
-          settings_json: latestSettings,
-          sections_json: latestSections.map((sec) => ({
-            id: sec.id,
-            title: sec.title,
-            content: sec.content,
-            contentHtml: (() => {
-              if (isStructuredSection(sec) && Array.isArray(sec.items) && sec.items.length > 0) {
-                return renderStructuredSectionHtml(sec, latestSettings) || sec.contentHtml || '';
-              }
-              return typeof sec.content === 'string'
-                ? sec.content
-                : renderTiptapJson(sec.content) || sec.contentHtml || '';
-            })(),
-            items: isStructuredSection(sec) ? (sec.items || []) : undefined,
-          })),
-        };
+        const snap = buildCurrentResumeSnapshot(useResumeStore.getState());
+        payload.currentResumeOverride = snap.currentResumeOverride;
+        payload.appliedBulletIds = snap.appliedBulletIds;
+        payload.templateKey = storeState.settings?.templateKey || null;
+        payload.clientSignature = snap.clientSignature;
+        payload.forceRefresh = Boolean(
+          storeState.lastAnalyzedSignature &&
+          storeState.lastAnalyzedSignature !== snap.clientSignature
+        );
       }
 
       const res = await resumesApi.analyzeStandaloneAts(payload);

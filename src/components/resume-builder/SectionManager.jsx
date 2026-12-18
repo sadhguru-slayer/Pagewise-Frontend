@@ -107,13 +107,13 @@ export default function SectionManager() {
         )}
       </div>
 
-      <div className="px-3 py-3 border-t border-white/10 shrink-0">
+      <div className="px-3 py-3 border-t border-white/[0.07] shrink-0">
         <button
           type="button"
           onClick={() => setIsAddModalOpen(true)}
-          className="w-full py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-sm"
+          className="w-full h-8 px-3 rounded-lg bg-[#C88A58]/15 hover:bg-[#C88A58]/25 text-[#D49A6A] border border-[#C88A58]/30 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
-          <Plus className="w-4 h-4" />
+          <Plus className="w-3.5 h-3.5" />
           <span>Add Section</span>
         </button>
       </div>

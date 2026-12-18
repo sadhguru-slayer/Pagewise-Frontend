@@ -22,10 +22,15 @@ import {
   ChevronUp,
   Eye,
   Check,
+  Wand2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useResumeStore } from '@/lib/resume/store';
+import { applyActionProposal } from '@/lib/resume/applyWiserEnhancements';
 import ResumeRichEditor from './ResumeRichEditor';
+import InlineEditBar from './InlineEditBar';
+import InlineDiffBlock from './InlineDiffBlock';
+import ObjectInlineEditBar from './ObjectInlineEditBar';
 import {
   SECTION_TYPES,
   getSectionType,
@@ -253,7 +258,9 @@ function TextEditorBulletList({
   placeholder = 'List things you did, press Enter to add new list... *',
 }) {
   const [newBulletText, setNewBulletText] = useState('');
+  const [inlineEditIdx, setInlineEditIdx] = useState(null);
   const newBulletInputRef = useRef(null);
+  const activeResumeId = useResumeStore((s) => s.resumeId);
 
   // Map suggestions to bullets strictly 1-to-1 so a suggestion is never replicated across points
   const bulletSuggestionMap = useMemo(
@@ -278,6 +285,14 @@ function TextEditorBulletList({
   };
 
   const handleExistingBulletKeyDown = (e, idx) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l') {
+      e.preventDefault();
+      e.stopPropagation();
+      if (bullets[idx] && bullets[idx].trim()) {
+        setInlineEditIdx(idx);
+      }
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       // Insert a new blank bullet right after current one
@@ -326,6 +341,16 @@ function TextEditorBulletList({
                   />
                   <button
                     type="button"
+                    onClick={() => {
+                      if (bullet?.trim()) setInlineEditIdx(inlineEditIdx === idx ? null : idx);
+                    }}
+                    className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-[#D49A6A] transition-opacity cursor-pointer p-1 leading-none select-none"
+                    title="Quick AI edit (Ctrl+L)"
+                  >
+                    <Wand2 className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => removeBullet(idx)}
                     className="opacity-0 group-hover:opacity-100 text-zinc-500 hover:text-rose-400 transition-opacity cursor-pointer text-base px-1 leading-none select-none"
                     title="Remove bullet"
@@ -334,45 +359,40 @@ function TextEditorBulletList({
                   </button>
                 </div>
 
-                {/* Inline Wiser AI Suggestion Chip (Appears ONLY on the matched point) */}
-                {matchingSug && (
-                  <div className="mt-1.5 mb-2 ml-1 p-2.5 rounded-xl bg-[#111420] border border-amber-500/35 text-xs text-zinc-200 space-y-2 animate-in fade-in slide-in-from-top-1 duration-200 shadow-md">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-semibold uppercase tracking-wider border border-amber-500/30 flex items-center gap-1">
-                          💡 Wiser AI Upgrade
-                        </span>
-                        {matchingSug.change_type && (
-                          <span className="text-[9px] font-mono text-zinc-400 uppercase">
-                            {matchingSug.change_type.replace(/_/g, ' ')}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onApplySuggestion?.(itemId, idx, matchingSug)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 hover:border-emerald-500/60 transition-all flex items-center gap-1 cursor-pointer shadow-sm active:scale-95"
-                          title="Apply this enhancement to this point & dismiss"
-                        >
-                          <Check className="w-3 h-3 text-emerald-400 stroke-[2.5]" />
-                          <span>Apply</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onDismissSuggestion?.(matchingSug)}
-                          className="p-1 rounded-lg text-zinc-400 hover:text-rose-400 hover:bg-white/[0.06] transition-colors cursor-pointer"
-                          title="Dismiss / Reject this suggestion"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                    <div
-                      className="text-zinc-200 text-xs leading-relaxed pl-2 border-l-2 border-amber-500/40 font-sans"
-                      dangerouslySetInnerHTML={{
-                        __html: matchingSug.enhanced_html || matchingSug.enhanced_text || matchingSug.original_text,
+                {/* Ctrl+L In-Place Quick Edit Bar */}
+                {inlineEditIdx === idx && (
+                  <div className="mt-1.5 mb-2 ml-1">
+                    <InlineEditBar
+                      originalText={bullet}
+                      mode="plain_text"
+                      resumeId={activeResumeId}
+                      onAccept={(edited) => {
+                        handleBulletChange(idx, edited);
+                        setInlineEditIdx(null);
+                        toast.success('Updated bullet.');
                       }}
+                      onClose={() => setInlineEditIdx(null)}
+                    />
+                  </div>
+                )}
+
+                {/* Coding-agent inline word-level diff block */}
+                {matchingSug && (
+                  <div className="mt-1.5 mb-2 ml-1">
+                    <InlineDiffBlock
+                      compact
+                      label={`Wiser ${matchingSug.change_type ? matchingSug.change_type.replace(/_/g, ' ') : 'Upgrade'}`}
+                      before={bullet}
+                      after={matchingSug.enhanced_html || matchingSug.enhanced_text || matchingSug.original_text}
+                      reason={matchingSug.relevance_to_role || matchingSug.reasoning || ''}
+                      warningText={matchingSug.factual_risk === 'high' ? 'Confirm any new figures before accepting.' : ''}
+                      onAccept={() => onApplySuggestion?.(itemId, idx, matchingSug)}
+                      onReject={() => onDismissSuggestion?.(matchingSug)}
+                      onHoverStart={() => {
+                        const secId = useResumeStore.getState().activeSectionId;
+                        if (secId) useResumeStore.getState().setHighlightedSectionId(secId);
+                      }}
+                      onHoverEnd={() => useResumeStore.getState().setHighlightedSectionId(null)}
                     />
                   </div>
                 )}
@@ -515,6 +535,7 @@ function TextEditorLinks({ links = [], onChange }) {
 // ── Main Structured Section Editor Component ─────────────────────────────────
 export default function StructuredSectionEditor({ onCollapse }) {
   const {
+    resumeId,
     activeSectionId,
     sections,
     settings,
@@ -532,6 +553,11 @@ export default function StructuredSectionEditor({ onCollapse }) {
     dismissedSuggestionKeys = [],
     dismissSuggestion,
     dismissAllSuggestions,
+    appliedProposalKeys = [],
+    dismissedProposalKeys = [],
+    markProposalApplied,
+    dismissProposal,
+    applyAtomicWiserUpdate,
     highlightedSectionId,
     setHighlightedSectionId,
     addKeywordToResume,
@@ -542,6 +568,7 @@ export default function StructuredSectionEditor({ onCollapse }) {
   const isStructured = section ? isStructuredSection(section) : false;
 
   const [showJdPanel, setShowJdPanel] = useState(false);
+  const [quickEditItemId, setQuickEditItemId] = useState(null);
   const [highlightedTarget, setHighlightedTarget] = useState(null); // { itemId, bulletIdx, ts }
   const [appliedFlashTarget, setAppliedFlashTarget] = useState(null); // { itemId, bulletIdx, ts }
 
@@ -664,6 +691,177 @@ export default function StructuredSectionEditor({ onCollapse }) {
   const isSuggestionApplied = (sug) => {
     const key = getSuggestionKey(sug);
     return appliedSuggestionKeys.includes(key);
+  };
+
+  // Multi-point cooperative proposals targeting items in this section
+  const getItemPendingProposals = (itemId) => {
+    const allProps = Array.isArray(activeJdAnalysis?.action_proposals) ? activeJdAnalysis.action_proposals : [];
+    return allProps.filter((p) => {
+      if (!p || p.action_type === 'bullet_polish') return false;
+      const pid = String(p.id);
+      if (appliedProposalKeys.includes(pid) || dismissedProposalKeys.includes(pid)) return false;
+      if (p.section_id && String(p.section_id) !== String(activeSectionId)) return false;
+      const ids = Array.isArray(p.source_item_ids) ? p.source_item_ids.map(String) : [];
+      return ids.includes(String(itemId));
+    });
+  };
+
+  const getItemPendingSuggestions = (itemId) =>
+    activeSuggestions.filter((s) => !s.item_id || String(s.item_id) === String(itemId));
+
+  const getItemPendingCount = (itemId) => {
+    const propCount = getItemPendingProposals(itemId).length;
+    const sugCount = activeSuggestions.filter((s) => String(s.item_id) === String(itemId)).length;
+    return propCount + sugCount;
+  };
+
+  const handleApplyProposalForItem = (prop) => {
+    const state = useResumeStore.getState();
+    const res = applyActionProposal(
+      { header: state.header, sections: state.sections, settings: state.settings },
+      prop
+    );
+    if (res.applied) {
+      applyAtomicWiserUpdate({ header: res.header, sections: res.sections });
+      markProposalApplied(String(prop.id));
+      toast.success(res.message || 'Applied change.');
+    } else {
+      toast.error(res.message || 'Could not apply this change.');
+    }
+  };
+
+  const handleAcceptAllForItem = (item) => {
+    const pendingProps = getItemPendingProposals(item.id);
+    pendingProps.forEach((p) => handleApplyProposalForItem(p));
+    const itemSugs = getItemPendingSuggestions(item.id).filter((s) => String(s.item_id) === String(item.id));
+    if (itemSugs.length > 0 && Array.isArray(item.points)) {
+      const nextPoints = [...item.points];
+      itemSugs.forEach((sug) => {
+        const cleanText = (sug.enhanced_html || sug.enhanced_text || sug.original_text || '')
+          .replace(/<[^>]+>/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (cleanText && typeof sug.point_index === 'number' && sug.point_index >= 0 && sug.point_index < nextPoints.length) {
+          nextPoints[sug.point_index] = cleanText;
+          markSuggestionApplied(getSuggestionKey(sug), `${item.id}:${sug.point_index}`);
+        }
+      });
+      updateSectionItem(activeSectionId, item.id, { points: nextPoints });
+      toast.success(`Accepted changes for this entry.`);
+    }
+  };
+
+  const renderItemHeaderBar = (item, idx, labelSingular, allowReorder = true) => {
+    const pendingCount = getItemPendingCount(item.id);
+    const isEditing = quickEditItemId === item.id;
+    return (
+      <div className="flex items-center justify-between border-b border-white/[0.07] pb-1.5 mb-2 gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-[10.5px] font-mono text-zinc-400 font-medium">
+            {labelSingular} #{idx + 1}
+          </span>
+          {pendingCount > 0 && (
+            <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded bg-[#C88A58]/15 text-[#D49A6A] border border-[#C88A58]/25">
+              {pendingCount} pending
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {pendingCount > 0 && (
+            <button
+              type="button"
+              onClick={() => handleAcceptAllForItem(item)}
+              className="h-5 px-2 rounded bg-emerald-600/85 hover:bg-emerald-500 text-white text-[10px] font-medium cursor-pointer transition-colors"
+              title="Accept all pending edits for this entry"
+            >
+              Accept all
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setQuickEditItemId(isEditing ? null : item.id)}
+            className={`h-5 px-2 rounded text-[10px] flex items-center gap-1 border transition-colors cursor-pointer ${
+              isEditing
+                ? 'bg-[#C88A58]/20 text-[#D49A6A] border-[#C88A58]/40'
+                : 'bg-white/[0.03] text-zinc-400 hover:text-zinc-100 border-white/[0.08] hover:border-[#C88A58]/40'
+            }`}
+            title={`Quick edit this entire ${labelSingular.toLowerCase()} with Wiser AI`}
+          >
+            <Wand2 className="w-2.5 h-2.5" />
+            <span>Quick Edit</span>
+          </button>
+          {allowReorder && items.length > 1 && (
+            <>
+              <button
+                type="button"
+                disabled={idx === 0}
+                onClick={() => handleReorderItems(idx, idx - 1)}
+                className="p-1 text-zinc-400 hover:text-white disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
+                title="Move Up"
+              >
+                <MoveUp className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                disabled={idx === items.length - 1}
+                onClick={() => handleReorderItems(idx, idx + 1)}
+                className="p-1 text-zinc-400 hover:text-white disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
+                title="Move Down"
+              >
+                <MoveDown className="w-3 h-3" />
+              </button>
+            </>
+          )}
+          {items.length > 1 && (
+            <button
+              type="button"
+              onClick={() => handleRemoveItem(item.id)}
+              className="text-zinc-500 hover:text-rose-400 text-[10.5px] transition-colors cursor-pointer ml-0.5"
+              title={`Remove ${labelSingular.toLowerCase()}`}
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderItemQuickEditAndProposals = (item) => {
+    const pendingProps = getItemPendingProposals(item.id);
+    return (
+      <>
+        {quickEditItemId === item.id && (
+          <ObjectInlineEditBar
+            item={item}
+            sectionType={sectionType}
+            sectionTitle={section?.title || ''}
+            resumeId={resumeId}
+            onApplyPatch={(patch) => handleUpdateItem(item.id, patch)}
+            onClose={() => setQuickEditItemId(null)}
+          />
+        )}
+        {pendingProps.map((prop) => (
+          <div key={prop.id} className="mb-2">
+            <InlineDiffBlock
+              label={prop.action_type === 'bullet_consolidate' ? 'Consolidate Points' : (prop.title || 'Proposal')}
+              beforeList={prop.before_preview?.length > 1 ? prop.before_preview : null}
+              afterList={prop.before_preview?.length > 1 || prop.after_preview?.length > 1 ? prop.after_preview : null}
+              before={prop.before_preview?.[0] || ''}
+              after={prop.after_preview?.[0] || ''}
+              reason={prop.rationale || ''}
+              retainedFacts={prop.retained_facts || []}
+              droppedFacts={prop.dropped_facts || []}
+              warningText={prop.review_reason || ''}
+              onAccept={() => handleApplyProposalForItem(prop)}
+              onReject={() => dismissProposal(String(prop.id))}
+              onHoverStart={() => setHighlightedSectionId?.(activeSectionId)}
+              onHoverEnd={() => setHighlightedSectionId?.(null)}
+            />
+          </div>
+        ))}
+      </>
+    );
   };
 
   const handleLocateSuggestion = (sug) => {
@@ -1109,43 +1307,14 @@ export default function StructuredSectionEditor({ onCollapse }) {
         {sectionType === SECTION_TYPES.EXPERIENCE && (
           <div className="space-y-4">
             {items.map((item, idx) => (
-              <div key={item.id || idx} className="space-y-1 relative">
-                {/* Item Separator & Actions Bar if multiple positions */}
-                {items.length > 1 && (
-                  <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 mb-2">
-                    <span className="text-[11px] font-mono text-zinc-400 font-medium">
-                      Position #{idx + 1}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => handleReorderItems(idx, idx - 1)}
-                        className="p-1 text-zinc-400 hover:text-white disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
-                        title="Move Up"
-                      >
-                        <MoveUp className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === items.length - 1}
-                        onClick={() => handleReorderItems(idx, idx + 1)}
-                        className="p-1 text-zinc-400 hover:text-white disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
-                        title="Move Down"
-                      >
-                        <MoveDown className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveItem(item.id)}
-                        className="text-zinc-500 hover:text-rose-400 text-xs transition-colors cursor-pointer ml-1"
-                        title="Remove position"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                )}
+              <div
+                key={item.id || idx}
+                className={`space-y-1 relative transition-colors ${
+                  getItemPendingCount(item.id) > 0 ? 'border-l-2 border-[#C88A58]/70 pl-3' : ''
+                }`}
+              >
+                {renderItemHeaderBar(item, idx, 'Position', true)}
+                {renderItemQuickEditAndProposals(item)}
 
                 {/* Company Name */}
                 <div className="field">
@@ -1304,42 +1473,14 @@ export default function StructuredSectionEditor({ onCollapse }) {
         {sectionType === SECTION_TYPES.EDUCATION && (
           <div className="space-y-4">
             {items.map((item, idx) => (
-              <div key={item.id || idx} className="space-y-1 relative">
-                {items.length > 1 && (
-                  <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 mb-2">
-                    <span className="text-[11px] font-mono text-zinc-400 font-medium">
-                      Education #{idx + 1}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => handleReorderItems(idx, idx - 1)}
-                        className="p-1 text-zinc-400 hover:text-white disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
-                        title="Move Up"
-                      >
-                        <MoveUp className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === items.length - 1}
-                        onClick={() => handleReorderItems(idx, idx + 1)}
-                        className="p-1 text-zinc-400 hover:text-white disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
-                        title="Move Down"
-                      >
-                        <MoveDown className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveItem(item.id)}
-                        className="text-zinc-500 hover:text-rose-400 text-xs transition-colors cursor-pointer ml-1"
-                        title="Remove education"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                )}
+              <div
+                key={item.id || idx}
+                className={`space-y-1 relative transition-colors ${
+                  getItemPendingCount(item.id) > 0 ? 'border-l-2 border-[#C88A58]/70 pl-3' : ''
+                }`}
+              >
+                {renderItemHeaderBar(item, idx, 'Education', true)}
+                {renderItemQuickEditAndProposals(item)}
 
                 {/* School */}
                 <div className="field">
@@ -1424,42 +1565,14 @@ export default function StructuredSectionEditor({ onCollapse }) {
         {sectionType === SECTION_TYPES.PROJECTS && (
           <div className="space-y-4">
             {items.map((item, idx) => (
-              <div key={item.id || idx} className="space-y-1 relative">
-                {items.length > 1 && (
-                  <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 mb-2">
-                    <span className="text-[11px] font-mono text-zinc-400 font-medium">
-                      Project #{idx + 1}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => handleReorderItems(idx, idx - 1)}
-                        className="p-1 text-zinc-400 hover:text-white disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
-                        title="Move Up"
-                      >
-                        <MoveUp className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === items.length - 1}
-                        onClick={() => handleReorderItems(idx, idx + 1)}
-                        className="p-1 text-zinc-400 hover:text-white disabled:opacity-20 cursor-pointer disabled:cursor-not-allowed"
-                        title="Move Down"
-                      >
-                        <MoveDown className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveItem(item.id)}
-                        className="text-zinc-500 hover:text-rose-400 text-xs transition-colors cursor-pointer ml-1"
-                        title="Remove project"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                )}
+              <div
+                key={item.id || idx}
+                className={`space-y-1 relative transition-colors ${
+                  getItemPendingCount(item.id) > 0 ? 'border-l-2 border-[#C88A58]/70 pl-3' : ''
+                }`}
+              >
+                {renderItemHeaderBar(item, idx, 'Project', true)}
+                {renderItemQuickEditAndProposals(item)}
 
                 {/* Project Name */}
                 <div className="field">
@@ -1586,20 +1699,14 @@ export default function StructuredSectionEditor({ onCollapse }) {
             )}
 
             {items.map((item, idx) => (
-              <div key={item.id || idx} className="space-y-1 relative">
-                <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 mb-2">
-                  <span className="text-[11px] font-mono text-zinc-400 font-medium">
-                    Category #{idx + 1}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveItem(item.id)}
-                    className="text-zinc-500 hover:text-rose-400 text-xs transition-colors cursor-pointer flex items-center gap-1"
-                    title="Remove this skill category"
-                  >
-                    <span>Remove</span>
-                  </button>
-                </div>
+              <div
+                key={item.id || idx}
+                className={`space-y-1 relative transition-colors ${
+                  getItemPendingCount(item.id) > 0 ? 'border-l-2 border-[#C88A58]/70 pl-3' : ''
+                }`}
+              >
+                {renderItemHeaderBar(item, idx, 'Category', false)}
+                {renderItemQuickEditAndProposals(item)}
 
                 {/* Category Name */}
                 <div className="field">
@@ -1703,21 +1810,14 @@ export default function StructuredSectionEditor({ onCollapse }) {
             )}
 
             {items.map((item, idx) => (
-              <div key={item.id || idx} className="space-y-1 relative">
-                {items.length > 1 && (
-                  <div className="flex items-center justify-between border-b border-zinc-800/80 pb-1.5 mb-2">
-                    <span className="text-[11px] font-mono text-zinc-400 font-medium">
-                      Certification #{idx + 1}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveItem(item.id)}
-                      className="text-zinc-500 hover:text-rose-400 text-xs transition-colors cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  </div>
-                )}
+              <div
+                key={item.id || idx}
+                className={`space-y-1 relative transition-colors ${
+                  getItemPendingCount(item.id) > 0 ? 'border-l-2 border-[#C88A58]/70 pl-3' : ''
+                }`}
+              >
+                {renderItemHeaderBar(item, idx, 'Certification', false)}
+                {renderItemQuickEditAndProposals(item)}
 
                 {/* Certification Title */}
                 <div className="field">

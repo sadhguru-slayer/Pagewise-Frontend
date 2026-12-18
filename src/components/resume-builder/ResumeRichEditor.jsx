@@ -9,10 +9,11 @@ import FontFamily from '@tiptap/extension-font-family';
 import { TextStyle } from '@tiptap/extension-text-style';
 import Color from '@tiptap/extension-color';
 import Placeholder from '@tiptap/extension-placeholder';
-import { Bold, Underline as UnderlineIcon, AlignLeft, AlignCenter, AlignRight, Minus, Type, ChevronRight, SlidersHorizontal, RefreshCw, Check, Plus, ArrowDownToLine, X, AlertCircle, Layers, FileText } from 'lucide-react';
+import { Bold, Underline as UnderlineIcon, AlignLeft, AlignCenter, AlignRight, Minus, Type, ChevronRight, SlidersHorizontal, RefreshCw, Check, Plus, ArrowDownToLine, X, AlertCircle, Layers, FileText, Wand2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useResumeStore } from '@/lib/resume/store';
 import { isStructuredSection } from '@/lib/resume/sectionSchemas';
+import InlineEditBar from './InlineEditBar';
 
 const Icon = ({ d, size = 14 }) => (
   <svg
@@ -417,6 +418,8 @@ export default function ResumeRichEditor({ sectionId: propSectionId, onCollapse 
   const updateSectionSettings = useResumeStore((s) => s.updateSectionSettings);
   const renameSection = useResumeStore((s) => s.renameSection);
   const updateSectionDivider = useResumeStore((s) => s.updateSectionDivider);
+  const resumeId = useResumeStore((s) => s.resumeId);
+  const [inlineEditState, setInlineEditState] = useState(null); // { originalText, from, to, isFullDoc }
   const activeJdAnalysis = useResumeStore((s) => s.activeJdAnalysis);
   const appliedSuggestionKeys = useResumeStore((s) => s.appliedSuggestionKeys) || [];
   const markSuggestionApplied = useResumeStore((s) => s.markSuggestionApplied);
@@ -1208,7 +1211,52 @@ export default function ResumeRichEditor({ sectionId: propSectionId, onCollapse 
       )}
 
       {/* Scrollable Rich Text Editing Canvas */}
-      <div className="tiptap-editor-wrap flex-1 overflow-y-auto min-h-0">
+      <div
+        className="tiptap-editor-wrap flex-1 overflow-y-auto min-h-0 relative"
+        onKeyDownCapture={(e) => {
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'l' && editor) {
+            e.preventDefault();
+            e.stopPropagation();
+            const { from, to } = editor.state.selection;
+            const hasSel = to > from;
+            const text = hasSel
+              ? editor.state.doc.textBetween(from, to, '\n')
+              : editor.getHTML();
+            if (text && text.replace(/<[^>]+>/g, '').trim()) {
+              setInlineEditState({ originalText: text, from, to, isFullDoc: !hasSel });
+            } else {
+              toast('Type or select text first to use Ctrl+L quick edit.');
+            }
+          }
+        }}
+      >
+        {inlineEditState && (
+          <div className="sticky top-2 z-20 px-3">
+            <InlineEditBar
+              originalText={inlineEditState.originalText}
+              mode="rich_text"
+              sectionTitle={section?.title || ''}
+              resumeId={resumeId}
+              onAccept={(editedHtml) => {
+                if (editor) {
+                  if (inlineEditState.isFullDoc) {
+                    editor.commands.setContent(editedHtml, true);
+                  } else {
+                    editor
+                      .chain()
+                      .focus()
+                      .deleteRange({ from: inlineEditState.from, to: inlineEditState.to })
+                      .insertContent(editedHtml)
+                      .run();
+                  }
+                  toast.success('Updated formatting & text.');
+                }
+                setInlineEditState(null);
+              }}
+              onClose={() => setInlineEditState(null)}
+            />
+          </div>
+        )}
         <EditorContent editor={editor} />
       </div>
     </div>

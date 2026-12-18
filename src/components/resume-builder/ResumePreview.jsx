@@ -18,24 +18,48 @@ import { Minimize2, CheckCircle2, AlertTriangle, FileText } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function ResumePreview({ onSelectSection, onSelectHeader }) {
-  const { header, sections, settings, updateSettings, activeSectionId, setActiveSectionId } = useResumeStore();
+  const { header, sections, settings, updateSettings, activeSectionId, setActiveSectionId, highlightedSectionId } = useResumeStore();
 
   const containerRef = useRef(null);
   const measureSandboxRef = useRef(null);
   const [scale, setScale] = useState(1);
   const [measuredTotalHeight, setMeasuredTotalHeight] = useState(0);
 
-  // ── Compute scale factor for responsive preview viewport ───────────────────
+  // ── Compute scale factor for responsive preview viewport (real-time) ───────
   const computeScale = useCallback(() => {
-    if (!containerRef.current) return;
-    const containerWidth = containerRef.current.offsetWidth - 32;
-    setScale(Math.min(1, Math.max(0.35, containerWidth / A4_PX_WIDTH)));
+    const el = containerRef.current;
+    if (!el) return;
+    const styles = window.getComputedStyle(el);
+    const padX =
+      (parseFloat(styles.paddingLeft) || 0) + (parseFloat(styles.paddingRight) || 0);
+    const availableWidth = el.clientWidth - padX;
+    if (availableWidth <= 0) return;
+    const nextScale = Math.min(1, Math.max(0.25, availableWidth / A4_PX_WIDTH));
+    setScale((prev) => (Math.abs(prev - nextScale) < 0.002 ? prev : nextScale));
   }, []);
 
   useEffect(() => {
-    computeScale();
-    window.addEventListener('resize', computeScale);
-    return () => window.removeEventListener('resize', computeScale);
+    const el = containerRef.current;
+    if (!el) return;
+    let rafId = null;
+    const schedule = () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        computeScale();
+        rafId = null;
+      });
+    };
+    schedule();
+    const observer = new ResizeObserver(schedule);
+    observer.observe(el);
+    // Also observe parent flex slot in case siblings toggle/resize
+    if (el.parentElement) observer.observe(el.parentElement);
+    window.addEventListener('resize', schedule);
+    return () => {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener('resize', schedule);
+    };
   }, [computeScale]);
 
   // ── Measure unscaled off-screen sandbox element (Zoom-Proof) ──────────────
@@ -255,6 +279,10 @@ export default function ResumePreview({ onSelectSection, onSelectHeader }) {
               id={`preview-section-${section.id}`}
               className={`section-container group relative rounded-sm ${
                 isCurrentActive ? 'active-section ring-2 ring-blue-500 bg-blue-50/15' : ''
+              } ${
+                highlightedSectionId && highlightedSectionId === section.id && !isCurrentActive
+                  ? 'ring-2 ring-[#C88A58]/70 bg-[#C88A58]/[0.04]'
+                  : ''
               }`}
               style={{
                 marginBottom: `${settings?.sectionSpacing ?? 1}pt`,
@@ -489,6 +517,12 @@ export default function ResumePreview({ onSelectSection, onSelectHeader }) {
           <span className="text-zinc-500 font-mono text-[11px] hidden sm:inline">
             Print capacity: {Math.round(measuredTotalHeight)}px / {Math.round(A4_PX_HEIGHT)}px
           </span>
+          <span
+            className="text-zinc-400 font-mono text-[10px] bg-white/[0.04] border border-white/[0.08] px-1.5 py-0.5 rounded"
+            title="Live fit-to-width preview zoom"
+          >
+            {Math.round(scale * 100)}%
+          </span>
         </div>
 
         {isOverOnePage && (
@@ -593,22 +627,30 @@ export default function ResumePreview({ onSelectSection, onSelectHeader }) {
             if (onSelectSection) onSelectSection(null);
           }
         }}
-        className="flex flex-col items-center overflow-y-auto w-full flex-1 bg-[#0d0f18] py-6 px-4 cursor-default min-h-0"
+        className="flex flex-col items-center overflow-y-auto overflow-x-hidden w-full min-w-0 flex-1 bg-[#0d0f18] py-6 px-4 cursor-default min-h-0"
       >
-        {/* Width-measuring container */}
-        <div ref={containerRef} className="w-full flex justify-center">
-          {/* Scaled A4 wrapper */}
+        {/* Width-measuring container (observed by ResizeObserver) */}
+        <div ref={containerRef} className="w-full min-w-0 flex justify-center">
+          {/* Exact scaled bounding box eliminates transform dead-space at every zoom level */}
           <div
             style={{
-              transform: `scale(${scale})`,
-              transformOrigin: 'top center',
-              width: `${A4_PX_WIDTH}px`,
-              marginBottom: `${
-                (scale - 1) *
-                (isOverOnePage ? A4_PX_HEIGHT * 2 + 56 : A4_PX_HEIGHT)
-              }px`,
+              width: `${A4_PX_WIDTH * scale}px`,
+              height: `${(isOverOnePage ? A4_PX_HEIGHT * 2 + 56 : A4_PX_HEIGHT) * scale}px`,
+              position: 'relative',
+              flexShrink: 0,
             }}
           >
+            {/* Unscaled A4 sheet stack scaled from top-left inside exact box */}
+            <div
+              style={{
+                transform: `scale(${scale})`,
+                transformOrigin: 'top left',
+                width: `${A4_PX_WIDTH}px`,
+                position: 'absolute',
+                top: 0,
+                left: 0,
+              }}
+            >
             {/* ── SHEET 1: A4 PAGE 1 ─────────────────────────────────── */}
             <div
               style={{
@@ -670,6 +712,7 @@ export default function ResumePreview({ onSelectSection, onSelectHeader }) {
                 </div>
               </>
             )}
+            </div>
           </div>
         </div>
       </div>

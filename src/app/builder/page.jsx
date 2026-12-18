@@ -165,6 +165,7 @@ function BuilderContent() {
   // Dragging indicators
   const [isDraggingLeft, setIsDraggingLeft] = useState(false);
   const [isDraggingEditor, setIsDraggingEditor] = useState(false);
+  const [isDraggingWiser, setIsDraggingWiser] = useState(false);
 
   // ─── Guest Sandbox vs. Authenticated Load ──────────────────────────────────
   const isGuestDemo = !authLoading && !isAuthenticated;
@@ -452,6 +453,32 @@ function BuilderContent() {
     window.addEventListener('mouseup', onMouseUp);
   };
 
+  const startDragWiser = (e) => {
+    e.preventDefault();
+    setIsDraggingWiser(true);
+    const startX = e.clientX;
+    const startW = wiserWidth;
+
+    const onMouseMove = (moveEvt) => {
+      const delta = startX - moveEvt.clientX;
+      const newW = Math.max(300, Math.min(540, startW + delta));
+      setWiserWidth(newW);
+    };
+
+    const onMouseUp = () => {
+      setIsDraggingWiser(false);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      document.body.style.cursor = 'default';
+      document.body.style.userSelect = 'auto';
+    };
+
+    document.body.style.cursor = 'col-resize';
+    document.body.style.userSelect = 'none';
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  };
+
   if (authLoading || initialLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#090b13] text-zinc-100">
@@ -567,7 +594,13 @@ function BuilderContent() {
           <button
             onClick={() => {
               if (useResumeStore.getState().isDirty) saveResume();
-              setIsWiserPanelOpen(!isWiserPanelOpen);
+              const nextOpen = !isWiserPanelOpen;
+              // On narrower laptop screens, collapse the Left rail when opening Wiser AI
+              // so Editor + Preview + Wiser all remain spacious and readable.
+              if (nextOpen && !isLeftCollapsed && typeof window !== 'undefined' && window.innerWidth < 1440) {
+                setIsLeftCollapsed(true);
+              }
+              setIsWiserPanelOpen(nextOpen);
             }}
             className={`border rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer relative ${
               isWiserPanelOpen
@@ -792,11 +825,11 @@ function BuilderContent() {
         </div>
       )}
 
-      {/* ─── 3-PANEL WORKSPACE WITH LEETCODE-STYLE RESIZERS ─────────────────── */}
-      <div className="flex-1 flex overflow-hidden relative min-h-0">
+      {/* ─── 3-PANEL WORKSPACE WITH SMOOTH SLIDING & RESIZABLE PANELS ───────── */}
+      <div className="flex-1 flex overflow-hidden relative min-h-0 bg-[#090B11]">
         {/* ── 1. LEFT PANEL: MENU & SECTIONS ──────────────────────────────── */}
         {isLeftCollapsed ? (
-          <div className="w-11 bg-[#090b13] border-r border-white/[0.07] flex flex-col items-center py-3 gap-2 shrink-0 z-10">
+          <div className="w-11 bg-[#090B11] border-r border-white/[0.07] flex flex-col items-center py-3 gap-2 shrink-0 z-10 transition-[width,opacity] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]">
             <button
               onClick={() => setIsLeftCollapsed(false)}
               title="Expand Left Menu"
@@ -836,7 +869,9 @@ function BuilderContent() {
         ) : (
           <div
             style={{ width: `${leftWidth}px` }}
-            className={`h-full border-r border-white/[0.07] bg-[#111420] flex flex-col shrink-0 min-h-0 overflow-hidden ${
+            className={`h-full border-r border-white/[0.07] bg-[#0E1118] flex flex-col shrink-0 min-h-0 overflow-hidden ${
+              isDraggingLeft ? '' : 'transition-[width,opacity] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+            } ${
               mobileView === 'preview' ? 'hidden lg:flex' : 'flex'
             }`}
           >
@@ -960,7 +995,9 @@ function BuilderContent() {
             style={{
               width: isPreviewCollapsed ? '100%' : `${editorWidth}px`,
             }}
-            className={`h-full flex flex-col bg-[#0d0f18] border-r border-white/[0.07] overflow-hidden shrink-0 min-h-0 ${
+            className={`h-full flex flex-col bg-[#0B0E15] border-r border-white/[0.07] overflow-hidden shrink-0 min-h-0 ${
+              isDraggingEditor ? '' : 'transition-[width,opacity] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+            } ${
               isPreviewCollapsed ? 'flex-1' : ''
             } ${mobileView === 'preview' ? 'hidden lg:flex' : 'flex'}`}
           >
@@ -1000,7 +1037,7 @@ function BuilderContent() {
           </div>
         ) : (
           <div
-            className={`h-full flex-1 bg-[#111420] flex flex-col overflow-hidden min-h-0 ${
+            className={`h-full flex-1 min-w-0 bg-[#111420] flex flex-col overflow-hidden min-h-0 ${
               mobileView === 'editor' ? 'hidden lg:flex' : 'flex'
             }`}
           >
@@ -1019,7 +1056,7 @@ function BuilderContent() {
             </div>
 
             {/* Preview Workspace */}
-            <div id="preview-panel" tabIndex={-1} className="flex-1 flex flex-col overflow-hidden min-h-0 outline-none bg-[#0e1017] bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:16px_16px]">
+            <div id="preview-panel" tabIndex={-1} className="flex-1 min-w-0 flex flex-col overflow-hidden min-h-0 outline-none bg-[#0e1017] bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:16px_16px]">
               <ResumePreview
                 onSelectSection={handleSelectSectionFromPreview}
                 onSelectHeader={handleSelectHeaderFromPreview}
@@ -1028,14 +1065,35 @@ function BuilderContent() {
           </div>
         )}
 
-        {/* ── 4. DOCKED WISER ANALYSIS PANEL ──────────────────────────────── */}
-        {isWiserPanelOpen && (
+        {/* ── DRAGGABLE DIVIDER 3: Preview <-> Wiser AI ─────────────────────── */}
+        {isWiserPanelOpen && !isPreviewCollapsed && (
           <div
-            style={{ width: `${wiserWidth}px` }}
-            className={`h-full flex flex-col overflow-hidden shrink-0 min-h-0 z-20 ${
-              mobileView === 'wiser' ? 'flex flex-1 w-full' : 'hidden lg:flex'
+            onMouseDown={startDragWiser}
+            onDoubleClick={() => setWiserWidth(380)}
+            title="Drag to resize Wiser AI panel (Double-click to reset)"
+            className={`hidden lg:flex w-1.5 hover:w-2 bg-zinc-900 hover:bg-[#C88A58]/80 cursor-col-resize shrink-0 transition-all z-20 flex-col items-center justify-center gap-1 group ${
+              isDraggingWiser ? 'bg-[#C88A58] w-2' : ''
             }`}
           >
+            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
+            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
+            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
+          </div>
+        )}
+
+        {/* ── 4. DOCKED WISER ANALYSIS PANEL (Smooth slide open/close) ─────── */}
+        <div
+          style={{ width: isWiserPanelOpen ? `${wiserWidth}px` : '0px' }}
+          aria-hidden={!isWiserPanelOpen}
+          className={`h-full flex flex-col overflow-hidden shrink-0 min-h-0 z-20 ${
+            isDraggingWiser ? '' : 'transition-[width,opacity] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+          } ${
+            isWiserPanelOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
+          } ${
+            mobileView === 'wiser' && isWiserPanelOpen ? 'flex flex-1 w-full' : 'hidden lg:flex'
+          }`}
+        >
+          {isWiserPanelOpen && (
             <WiserAnalysisPanel
               onClose={() => {
                 setIsWiserPanelOpen(false);
@@ -1043,8 +1101,8 @@ function BuilderContent() {
               }}
               isLocked={isLocked}
             />
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Template Modal */}

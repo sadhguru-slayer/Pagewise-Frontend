@@ -7,6 +7,7 @@ import { generateId, reorder } from './utils.js';
 import { getContactLineHtml } from './renderDocument.js';
 import { renderTiptapJson } from './renderTiptap.js';
 import { renderStructuredSectionHtml, createDefaultSectionItem, isStructuredSection, getSectionType, convertLegacySectionToStructured } from './sectionSchemas.js';
+import { computeClientResumeSignature } from './buildResumeSnapshot.js';
 
 let _lastSnapshotTime = 0;
 const SNAPSHOT_DEBOUNCE_MS = 400;
@@ -102,25 +103,40 @@ export const useResumeStore = create(
 
       const rawHeader = { ...defaultHeader(), ...(resume.headerJson || resume.header_json || {}) };
       rawHeader.contactLine = getContactLineHtml(rawHeader, normalizedSections);
+      const finalSections = normalizedSections.length > 0 ? normalizedSections : defaultSections();
+
+      let parsedAnalysis = null;
+      if (resume.jd_analysis_json && typeof resume.jd_analysis_json === 'object' && Object.keys(resume.jd_analysis_json).length > 0) {
+        parsedAnalysis = resume.jd_analysis_json;
+      } else if (resume.jd_analysis_json && typeof resume.jd_analysis_json === 'string') {
+        try {
+          const obj = JSON.parse(resume.jd_analysis_json || '{}');
+          parsedAnalysis = obj && typeof obj === 'object' && Object.keys(obj).length > 0 ? obj : null;
+        } catch {
+          parsedAnalysis = null;
+        }
+      }
+      const initialSig = computeClientResumeSignature({ header: rawHeader, sections: finalSections });
 
       set({
         resumeId: resume.id,
         resumeName: resume.name,
         header: rawHeader,
-        sections: normalizedSections.length > 0 ? normalizedSections : defaultSections(),
+        sections: finalSections,
         settings: { ...defaultSettings(), ...(resume.settingsJson || resume.settings_json || {}) },
         activeSectionId: null,
         targetJobTitle: resume.target_job_title || resume.targetJobTitle || null,
         targetCompany: resume.target_company || resume.targetCompany || null,
         targetJobDescription: resume.target_job_description || resume.targetJobDescription || null,
         targetAtsScore: resume.target_ats_score ?? resume.targetAtsScore ?? null,
-        activeJdAnalysis: resume.jd_analysis_json && typeof resume.jd_analysis_json === 'object' && Object.keys(resume.jd_analysis_json).length > 0
-          ? resume.jd_analysis_json
-          : (resume.jd_analysis_json && typeof resume.jd_analysis_json === 'string'
-              ? JSON.parse(resume.jd_analysis_json || '{}')
-              : null),
+        activeJdAnalysis: parsedAnalysis,
+        lastAnalyzedSignature: parsedAnalysis?.meta?.client_signature || null,
+        currentResumeSignature: initialSig,
         appliedSuggestionKeys: [],
         appliedBulletIndexKeys: [],
+        dismissedSuggestionKeys: [],
+        appliedProposalKeys: [],
+        dismissedProposalKeys: [],
         isDirty: false,
         lastSaved: resume.updatedAt || resume.updated_at,
       });
@@ -223,9 +239,23 @@ export const useResumeStore = create(
       });
     },
 
-    // ─── Header ──────────────────────────────────────────────────────────────
+    // ─── Header (keeps structured contact fields & contactLine 2-way synced) ──
     updateHeader: (patch) =>
-      set((s) => ({ ...recordHistory(s, false), header: { ...s.header, ...patch }, isDirty: true })),
+      set((s) => {
+        const nextHeader = { ...s.header, ...patch };
+        const structuredKeys = ['location', 'email', 'phone', 'linkedin', 'github', 'website', 'customLinks'];
+        const touchesStructured = structuredKeys.some((k) => Object.prototype.hasOwnProperty.call(patch || {}, k));
+        if (touchesStructured && !Object.prototype.hasOwnProperty.call(patch || {}, 'contactLine')) {
+          // Force rebuild contactLine from the updated structured fields so Preview, PDF & ATS stay in sync
+          nextHeader.contactLine = getContactLineHtml({ ...nextHeader, contactLine: '' }, s.sections);
+        }
+        return {
+          ...recordHistory(s, false),
+          header: nextHeader,
+          currentResumeSignature: computeClientResumeSignature({ header: nextHeader, sections: s.sections }),
+          isDirty: true,
+        };
+      }),
 
     updateHeaderDivider: (patch) =>
       set((s) => ({
@@ -302,9 +332,8 @@ export const useResumeStore = create(
       set((s) => ({ ...recordHistory(s, true), sections: reorder(s.sections, from, to), isDirty: true })),
 
     updateSectionContent: (id, content, contentHtml) =>
-      set((s) => ({
-        ...recordHistory(s, false),
-        sections: s.sections.map((sec) =>
+      set((s) => {
+        const nextSections = s.sections.map((sec) =>
           sec.id === id
             ? {
                 ...sec,
@@ -314,21 +343,31 @@ export const useResumeStore = create(
                   (typeof content === 'string' ? content : renderTiptapJson(content)),
               }
             : sec
-        ),
-        isDirty: true,
-      })),
+        );
+        return {
+          ...recordHistory(s, false),
+          sections: nextSections,
+          currentResumeSignature: computeClientResumeSignature({ header: s.header, sections: nextSections }),
+          appliedBulletIndexKeys: [],
+          isDirty: true,
+        };
+      }),
 
-    replaceSections: (nextSections) =>
-      set((s) => ({
-        ...recordHistory(s, true),
-        sections: Array.isArray(nextSections) ? nextSections : [],
-        isDirty: true,
-      })),
+    replaceSections: (nextSections, options = {}) =>
+      set((s) => {
+        const arr = Array.isArray(nextSections) ? nextSections : [];
+        return {
+          ...recordHistory(s, true),
+          sections: arr,
+          currentResumeSignature: computeClientResumeSignature({ header: s.header, sections: arr }),
+          ...(options?.resetApplied ? { appliedBulletIndexKeys: [], appliedSuggestionKeys: [], appliedProposalKeys: [] } : {}),
+          isDirty: true,
+        };
+      }),
 
     updateSectionItems: (id, items) =>
-      set((s) => ({
-        ...recordHistory(s, false),
-        sections: s.sections.map((sec) =>
+      set((s) => {
+        const nextSections = s.sections.map((sec) =>
           sec.id === id
             ? {
                 ...sec,
@@ -336,13 +375,24 @@ export const useResumeStore = create(
                 contentHtml: renderStructuredSectionHtml({ ...sec, items }, s.settings),
               }
             : sec
-        ),
-        isDirty: true,
-      })),
+        );
+        const itemIdSet = new Set((items || []).map((it) => String(it?.id || '')));
+        const nextAppliedIdx = (s.appliedBulletIndexKeys || []).filter((k) => {
+          const itemPrefix = String(k).split(':')[0];
+          return !itemIdSet.has(itemPrefix);
+        });
+        return {
+          ...recordHistory(s, false),
+          sections: nextSections,
+          appliedBulletIndexKeys: nextAppliedIdx,
+          currentResumeSignature: computeClientResumeSignature({ header: s.header, sections: nextSections }),
+          isDirty: true,
+        };
+      }),
 
     updateSectionItem: (sectionId, itemId, patch) =>
-      set((s) => ({
-        sections: s.sections.map((sec) => {
+      set((s) => {
+        const nextSections = s.sections.map((sec) => {
           if (sec.id !== sectionId) return sec;
           const currentItems = sec.items || [];
           const updatedItems = currentItems.map((item) =>
@@ -353,9 +403,18 @@ export const useResumeStore = create(
             items: updatedItems,
             contentHtml: renderStructuredSectionHtml({ ...sec, items: updatedItems }, s.settings),
           };
-        }),
-        isDirty: true,
-      })),
+        });
+        // Clear [ALREADY_ENHANCED] markers for the edited item so next Wiser run sees fresh text
+        const nextAppliedIdx = (s.appliedBulletIndexKeys || []).filter(
+          (k) => String(k).split(':')[0] !== String(itemId)
+        );
+        return {
+          sections: nextSections,
+          appliedBulletIndexKeys: nextAppliedIdx,
+          currentResumeSignature: computeClientResumeSignature({ header: s.header, sections: nextSections }),
+          isDirty: true,
+        };
+      }),
 
     addSectionItem: (sectionId, newItem) =>
       set((s) => ({
@@ -551,19 +610,69 @@ export const useResumeStore = create(
         isDirty: true,
       })),
 
-    // ─── AI / JD Suggestions ──────────────────────────────────────────────────
+    // ─── AI / JD Suggestions & Cooperative Proposals ─────────────────────────
     activeJdAnalysis: null,
+    currentResumeSignature: '',
+    lastAnalyzedSignature: null,
     appliedSuggestionKeys: [],
     appliedBulletIndexKeys: [],
     dismissedSuggestionKeys: [],
+    appliedProposalKeys: [],
+    dismissedProposalKeys: [],
     highlightedSectionId: null,
     setHighlightedSectionId: (id) => set({ highlightedSectionId: id }),
-    setActiveJdAnalysis: (analysis) =>
+    setActiveJdAnalysis: (analysis, analyzedSignature = null) =>
       set((s) => ({
         activeJdAnalysis: analysis,
+        lastAnalyzedSignature: analyzedSignature || analysis?.meta?.client_signature || s.currentResumeSignature || null,
         appliedSuggestionKeys: [],
         dismissedSuggestionKeys: [],
+        appliedProposalKeys: [],
+        dismissedProposalKeys: [],
         appliedBulletIndexKeys: s.appliedBulletIndexKeys || [],
+      })),
+    clearWiserAnalysis: () =>
+      set({
+        activeJdAnalysis: null,
+        lastAnalyzedSignature: null,
+        targetAtsScore: null,
+        appliedSuggestionKeys: [],
+        appliedBulletIndexKeys: [],
+        dismissedSuggestionKeys: [],
+        appliedProposalKeys: [],
+        dismissedProposalKeys: [],
+      }),
+    markProposalApplied: (key) =>
+      set((s) => ({
+        appliedProposalKeys: s.appliedProposalKeys?.includes(key)
+          ? s.appliedProposalKeys
+          : [...(s.appliedProposalKeys || []), key],
+      })),
+    dismissProposal: (key) =>
+      set((s) => ({
+        dismissedProposalKeys: s.dismissedProposalKeys?.includes(key)
+          ? s.dismissedProposalKeys
+          : [...(s.dismissedProposalKeys || []), key],
+      })),
+    clearDismissedProposals: () => set({ dismissedProposalKeys: [] }),
+    updateActiveProposal: (proposalId, nextProposal) =>
+      set((s) => {
+        if (!s.activeJdAnalysis?.action_proposals) return {};
+        return {
+          activeJdAnalysis: {
+            ...s.activeJdAnalysis,
+            action_proposals: s.activeJdAnalysis.action_proposals.map((p) =>
+              String(p.id) === String(proposalId) ? nextProposal : p
+            ),
+          },
+        };
+      }),
+    applyAtomicWiserUpdate: ({ header: nextHeader, sections: nextSections }) =>
+      set((s) => ({
+        ...recordHistory(s, true),
+        header: nextHeader ?? s.header,
+        sections: Array.isArray(nextSections) ? nextSections : s.sections,
+        isDirty: true,
       })),
     markSuggestionApplied: (key, bulletIndexKey) =>
       set((s) => ({
