@@ -262,60 +262,51 @@ export default function ImportPdfModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-        <div
-          className="rounded-2xl w-full max-w-md p-6 shadow-2xl relative border text-left"
-          style={{
-            background: BRAND_CONFIG.colors.surfaceCard,
-            borderColor: BRAND_CONFIG.colors.borderSubtle,
-          }}
-        >
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div className="w-full max-w-md bg-[#0C0E14] border border-white/[0.09] rounded-xl shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] overflow-hidden text-left">
           {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
+          <div className="flex items-start justify-between px-6 pt-6 pb-4 border-b border-white/[0.07]">
             <div>
-              <div className="flex items-center gap-2">
-                <Upload className="w-4 h-4" style={{ color: BRAND_CONFIG.colors.primary }} />
-                <h3 className="text-sm font-bold text-[#EDEDF2]">Import Resume with Wiser AI</h3>
-              </div>
-              <p className="text-[11px] text-[#8E94A5] mt-0.5">
-                Extract structure into PageWise · {wiserCredits ?? 0} credit(s) available
+              <h3 className="font-display text-[22px] font-normal text-white leading-snug">
+                Import resume
+              </h3>
+              <p className="text-[12px] text-zinc-500 mt-0.5 font-mono tabular-nums">
+                PDF or Word (.docx) · {wiserCredits ?? 0} credits left
               </p>
             </div>
 
             <button
+              type="button"
               onClick={onClose}
               disabled={isProcessing}
-              className="text-[#8E94A5] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+              className="text-zinc-500 hover:text-white p-1 -mr-1 rounded-md hover:bg-white/[0.04] transition-colors cursor-pointer disabled:opacity-45"
+              aria-label="Close"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" strokeWidth={1.6} />
             </button>
           </div>
 
-          <div className="py-4 space-y-4">
-            {/* Error Message */}
+          <div className="px-6 py-5 space-y-5">
             {errorMessage && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+              <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-[12px] text-rose-300 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" strokeWidth={1.6} />
                 <span>{errorMessage}</span>
               </div>
             )}
 
-            {/* Quota Exhausted Notification */}
             {isWiserQuotaReached && (
-              <div className="p-3 rounded-xl bg-white/[0.03] border border-white/[0.08] flex items-center justify-between text-xs">
-                <span className="text-[#8E94A5]">Wiser AI quota reached for this period.</span>
+              <div className="pb-3 border-b border-white/[0.07] flex items-center justify-between text-[12px]">
+                <span className="text-zinc-400">Wiser AI quota reached for this cycle.</span>
                 <button
                   type="button"
                   onClick={handleOpenUpgrade}
-                  className="text-xs font-semibold hover:underline cursor-pointer"
-                  style={{ color: BRAND_CONFIG.colors.primary }}
+                  className="text-[12px] font-medium text-[#D49A6A] hover:text-[#F3D5B5] cursor-pointer"
                 >
-                  Upgrade
+                  Change plan
                 </button>
               </div>
             )}
 
-            {/* Dropzone */}
             <input
               type="file"
               ref={fileInputRef}
@@ -329,29 +320,23 @@ export default function ImportPdfModal({
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
                 onClick={() => fileInputRef.current?.click()}
-                className="border border-dashed border-white/[0.12] hover:border-white/25 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-white/[0.01] hover:bg-white/[0.03] group"
+                className="border border-dashed border-white/[0.14] hover:border-[#C88A58]/60 rounded-lg p-7 flex flex-col items-center justify-center text-center cursor-pointer transition-colors bg-[#090A0F]/60 hover:bg-white/[0.02]"
               >
-                <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center mb-2"
-                  style={{
-                    background: BRAND_CONFIG.colors.primarySurface,
-                    color: BRAND_CONFIG.colors.primary,
-                  }}
-                >
-                  <Upload className="w-4 h-4" />
-                </div>
-                <p className="text-xs font-semibold text-[#EDEDF2]">Click or drag &amp; drop PDF or Word (.docx)</p>
-                <p className="text-[11px] text-[#7E869B] mt-0.5">Supports text PDFs and .docx files up to 10 MB</p>
+                <Upload className="w-4 h-4 text-zinc-400 mb-2.5" strokeWidth={1.6} />
+                <p className="text-[13px] font-medium text-zinc-200">
+                  Drop PDF or .docx, or click to browse
+                </p>
+                <p className="text-[11px] text-zinc-500 mt-1">Up to 10 MB</p>
               </div>
             ) : (
-              <div className="p-3 rounded-xl border border-white/[0.08] bg-white/[0.02] flex items-center justify-between">
+              <div className="px-3.5 py-3 rounded-lg border border-white/[0.09] bg-[#090A0F] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <FileText className="w-4 h-4 shrink-0" style={{ color: BRAND_CONFIG.colors.primary }} />
+                  <FileText className="w-4 h-4 shrink-0 text-[#D49A6A]" strokeWidth={1.6} />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#EDEDF2] truncate max-w-[220px]">
+                    <p className="text-[13px] font-medium text-white truncate max-w-[230px]">
                       {selectedFile.name}
                     </p>
-                    <p className="text-[10px] text-[#7E869B] font-mono">
+                    <p className="text-[11px] text-zinc-500 font-mono tabular-nums">
                       {Math.round(selectedFile.size / 1024)} KB
                     </p>
                   </div>
@@ -359,8 +344,9 @@ export default function ImportPdfModal({
 
                 {!isProcessing && (
                   <button
+                    type="button"
                     onClick={() => setSelectedFile(null)}
-                    className="text-[11px] text-[#8E94A5] hover:text-white px-2 py-1 rounded bg-white/[0.04] hover:bg-white/[0.08] transition-colors cursor-pointer shrink-0"
+                    className="text-[12px] text-zinc-400 hover:text-white transition-colors cursor-pointer shrink-0"
                   >
                     Change
                   </button>
@@ -368,68 +354,70 @@ export default function ImportPdfModal({
               </div>
             )}
 
-            {/* Destination Options */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-[#8E94A5] font-medium">Destination</span>
-                <span className="text-[10px] text-[#7E869B] font-mono">
-                  {planStatus?.usage?.active_resumes ?? userResumes.length} / {planStatus?.limits?.resumes ?? 1} workspaces
+            {/* Destination */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                  Destination
+                </span>
+                <span className="text-[11px] text-zinc-500 font-mono tabular-nums">
+                  {planStatus?.usage?.active_resumes ?? userResumes.length} / {planStatus?.limits?.resumes ?? 1} used
                 </span>
               </div>
 
-              {/* Minimal Segment Control */}
-              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/40 border border-white/[0.06]">
+              <div className="flex items-center gap-6 border-b border-white/[0.07]">
                 <button
                   type="button"
                   onClick={() => setImportOption('new')}
                   disabled={isResumeLimitReached}
-                  className={`py-1.5 px-3 rounded-lg text-xs font-medium transition-all text-center ${
+                  className={`relative pb-2.5 text-[12px] transition-colors ${
                     isResumeLimitReached
-                      ? 'text-[#545A6D] cursor-not-allowed'
+                      ? 'text-zinc-600 cursor-not-allowed'
                       : importOption === 'new'
-                      ? 'bg-white/[0.08] text-[#EDEDF2] font-semibold shadow-sm'
-                      : 'text-[#8E94A5] hover:text-[#EDEDF2] cursor-pointer'
+                      ? 'text-white font-medium cursor-pointer'
+                      : 'text-zinc-500 hover:text-zinc-200 cursor-pointer'
                   }`}
                 >
-                  <span>New Workspace</span>
-                  {isResumeLimitReached && <span className="ml-1 text-[10px] text-[#545A6D]">(Limit)</span>}
+                  <span>New resume{isResumeLimitReached ? ' (limit)' : ''}</span>
+                  {importOption === 'new' && !isResumeLimitReached && (
+                    <span className="absolute inset-x-0 -bottom-px h-[1.5px] bg-[#C88A58]" />
+                  )}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setImportOption('existing')}
-                  className={`py-1.5 px-3 rounded-lg text-xs font-medium transition-all text-center cursor-pointer ${
+                  className={`relative pb-2.5 text-[12px] transition-colors cursor-pointer ${
                     importOption === 'existing'
-                      ? 'bg-white/[0.08] text-[#EDEDF2] font-semibold shadow-sm'
-                      : 'text-[#8E94A5] hover:text-[#EDEDF2]'
+                      ? 'text-white font-medium'
+                      : 'text-zinc-500 hover:text-zinc-200'
                   }`}
                 >
-                  <span>Update Existing</span>
+                  <span>Update existing</span>
+                  {importOption === 'existing' && (
+                    <span className="absolute inset-x-0 -bottom-px h-[1.5px] bg-[#C88A58]" />
+                  )}
                 </button>
               </div>
 
-              {/* If 'existing' is active: Simple, clean Dropdown */}
               {importOption === 'existing' && (
-                <div className="pt-1 space-y-1">
+                <div className="pt-1 space-y-1.5">
                   <div className="relative">
                     <select
                       value={selectedResumeId}
                       onChange={(e) => setSelectedResumeId(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/[0.08] text-xs text-[#EDEDF2] focus:outline-none appearance-none pr-8 cursor-pointer"
-                      style={{
-                        borderColor: BRAND_CONFIG.colors.borderSubtle,
-                      }}
+                      className="w-full px-3 py-2 rounded-lg bg-[#090A0F] border border-white/[0.10] text-[12px] text-zinc-100 focus:outline-none focus:border-[#C88A58]/70 appearance-none pr-8 cursor-pointer"
                     >
                       {userResumes.map((r) => (
                         <option key={r.id} value={r.id} disabled={r.is_locked}>
-                          {r.name} {r.is_primary ? '★ (Master)' : r.is_locked ? '🔒 (Read-Only)' : ''}
+                          {r.name} {r.is_primary ? '(Master)' : r.is_locked ? '(Read-only)' : ''}
                         </option>
                       ))}
                     </select>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#8E94A5] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <ChevronDown className="w-3.5 h-3.5 text-zinc-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   </div>
                   {isResumeLimitReached && (
-                    <p className="text-[10px] text-[#8E94A5]">
+                    <p className="text-[11px] text-zinc-500">
                       Workspace limit reached. Content will update your selected resume.
                     </p>
                   )}
@@ -437,22 +425,20 @@ export default function ImportPdfModal({
               )}
             </div>
 
-            {/* Processing indicator */}
             {isProcessing && (
-              <div className="flex items-center gap-2.5 py-1 text-xs text-[#8E94A5]">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: BRAND_CONFIG.colors.primary }} />
-                <span>Extracting sections &amp; structure with Wiser AI...</span>
+              <div className="flex items-center gap-2 text-[12px] text-zinc-400">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D49A6A]" />
+                <span>Extracting sections with Wiser AI…</span>
               </div>
             )}
           </div>
 
-          {/* Footer */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/[0.06]">
+          <div className="px-6 py-4 border-t border-white/[0.07] flex items-center justify-end gap-2.5">
             <button
               type="button"
               onClick={onClose}
               disabled={isProcessing}
-              className="px-3 py-1.5 text-xs text-[#8E94A5] hover:text-white transition-colors disabled:opacity-50 cursor-pointer"
+              className="px-3.5 py-2 text-[12px] text-zinc-400 hover:text-white transition-colors disabled:opacity-45 cursor-pointer"
             >
               Cancel
             </button>
@@ -461,18 +447,18 @@ export default function ImportPdfModal({
               <button
                 type="button"
                 onClick={handleOpenUpgrade}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-white text-zinc-950 hover:bg-zinc-100 transition-all cursor-pointer shadow-sm active:scale-[0.98]"
+                className="px-4 py-2 rounded-lg text-[12px] font-medium bg-white text-zinc-950 hover:bg-zinc-200 transition-colors cursor-pointer"
               >
-                Upgrade Plan
+                Change plan
               </button>
             ) : (
               <button
                 type="button"
                 onClick={handleStartImport}
                 disabled={isProcessing || !selectedFile || (importOption === 'new' && isResumeLimitReached)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-white text-zinc-950 hover:bg-zinc-100 transition-all cursor-pointer shadow-sm disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
+                className="px-4 py-2 rounded-lg text-[12px] font-medium bg-white text-zinc-950 hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                {isProcessing ? 'Importing...' : 'Import Resume'}
+                {isProcessing ? 'Importing…' : 'Import'}
               </button>
             )}
           </div>

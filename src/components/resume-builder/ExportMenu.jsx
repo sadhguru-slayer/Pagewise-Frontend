@@ -102,13 +102,13 @@ export default function ExportMenu() {
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           disabled={isProcessing}
-          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-zinc-950 bg-white hover:bg-zinc-100 shadow-sm transition-all cursor-pointer disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] font-medium text-zinc-950 bg-white hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-45"
           title="Export resume in PDF, Image, or HTML formats"
         >
           {isProcessing ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
           ) : (
-            <Download className="w-3.5 h-3.5" />
+            <Download className="w-3.5 h-3.5" strokeWidth={1.8} />
           )}
           <span>Export</span>
           <ChevronDown className="w-3 h-3 opacity-70" />
@@ -116,78 +116,63 @@ export default function ExportMenu() {
 
         {/* Dropdown Menu */}
         {isOpen && (
-          <div
-            className="origin-top-right absolute right-0 mt-2 w-64 rounded-2xl shadow-2xl p-1.5 z-50 overflow-hidden"
-            style={{
-              background: '#0F121A',
-              border: `1px solid ${BRAND_CONFIG.colors.borderSubtle}`,
-            }}
-          >
-            {/* 1. PDF (Recommended) */}
+          <div className="origin-top-right absolute right-0 mt-2 w-60 rounded-xl bg-[#0C0E14] border border-white/[0.09] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.8)] p-1.5 z-50 overflow-hidden">
             <button
+              type="button"
               onClick={() => openExportPrompt('pdf')}
-              className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-xl hover:bg-white/[0.06] transition-colors text-left cursor-pointer group"
+              className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg hover:bg-white/[0.05] transition-colors text-left cursor-pointer"
             >
-              <div className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
-                <FileText className="w-4 h-4" />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-1.5">
-                  <p className="font-bold text-xs text-[#F1F3F9]">Export as PDF</p>
-                  <span className="text-[9px] font-mono px-1.5 py-0.2 rounded font-semibold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30">
-                    Recommended
-                  </span>
+              <FileText className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" strokeWidth={1.6} />
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-medium text-[12px] text-zinc-100">PDF document</p>
+                  <span className="text-[10px] font-mono text-[#D49A6A]">Default</span>
                 </div>
-                <p className="text-[10px] text-[#7E869B] mt-0.5">Vector multi-page A4 document</p>
+                <p className="text-[11px] text-zinc-500 mt-0.5">Vector multi-page A4</p>
               </div>
             </button>
 
-            {/* 2. Image (PNG) */}
             <button
+              type="button"
               onClick={() => openExportPrompt('png')}
-              className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-xl hover:bg-white/[0.06] transition-colors text-left cursor-pointer group"
+              className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg hover:bg-white/[0.05] transition-colors text-left cursor-pointer"
             >
-              <div className="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
-                <Image className="w-4 h-4" />
-              </div>
-              <div className="flex-1">
-                <p className="font-bold text-xs text-[#F1F3F9]">Export as Image (.png)</p>
-                <p className="text-[10px] text-[#7E869B] mt-0.5">High-resolution 2x Retina preview</p>
+              <Image className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" strokeWidth={1.6} />
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-[12px] text-zinc-100">PNG image</p>
+                <p className="text-[11px] text-zinc-500 mt-0.5">2x Retina preview</p>
               </div>
             </button>
 
-            {/* 3. HTML Document */}
             <button
+              type="button"
               onClick={() => openExportPrompt('html')}
-              className="w-full flex items-start gap-2.5 px-3 py-2.5 rounded-xl hover:bg-white/[0.06] transition-colors text-left cursor-pointer group"
+              className="w-full flex items-start gap-2.5 px-3 py-2 rounded-lg hover:bg-white/[0.05] transition-colors text-left cursor-pointer"
             >
-              <div className="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
-                <Code className="w-4 h-4" />
-              </div>
-              <div className="flex-1">
-                <p className="font-bold text-xs text-[#F1F3F9]">Export as HTML (.html)</p>
-                <p className="text-[10px] text-[#7E869B] mt-0.5">Self-contained web markup file</p>
+              <Code className="w-4 h-4 text-zinc-400 shrink-0 mt-0.5" strokeWidth={1.6} />
+              <div className="flex-1 min-w-0">
+                <p className="font-medium text-[12px] text-zinc-100">HTML file</p>
+                <p className="text-[11px] text-zinc-500 mt-0.5">Self-contained markup</p>
               </div>
             </button>
           </div>
         )}
       </div>
 
-      {/* Export Confirmation / File Naming Modal (Mounted to body via React Portal to prevent header containing block trapping) */}
+      {/* Export Confirmation / File Naming Modal */}
       <Modal
         isOpen={isExportModalOpen}
         onClose={() => !isProcessing && setIsExportModalOpen(false)}
-        title={`Export as ${exportType === 'pdf' ? 'PDF' : exportType === 'png' ? 'Image' : 'HTML'}`}
-        icon={Download}
+        title={`Export ${exportType === 'pdf' ? 'PDF' : exportType === 'png' ? 'PNG' : 'HTML'}`}
         size="sm"
         hideCloseButton={isProcessing}
         closeOnBackdrop={!isProcessing}
         closeOnEscape={!isProcessing}
       >
-        <form onSubmit={handleExecuteExport} className="space-y-4">
+        <form onSubmit={handleExecuteExport} className="space-y-5">
           <div>
-            <label className="block text-[11px] font-mono uppercase tracking-wider text-[#7E869B] mb-1.5">
-              Confirm Export File Name
+            <label className="block text-[10px] uppercase tracking-[0.14em] text-zinc-500 mb-2">
+              File name
             </label>
             <div className="flex items-center">
               <input
@@ -197,35 +182,35 @@ export default function ExportMenu() {
                 required
                 autoFocus
                 placeholder="My Resume"
-                className="flex-1 px-3 py-2 rounded-l-xl text-xs text-white bg-black/40 border border-white/[0.08] focus:border-amber-500 focus:outline-none transition-colors"
+                className="flex-1 px-3 py-2 rounded-l-lg text-[13px] text-white bg-[#090A0F] border border-white/[0.10] focus:border-[#C88A58]/70 focus:outline-none transition-colors"
               />
-              <span className="px-3 py-2 rounded-r-xl text-xs font-mono bg-white/[0.05] border border-l-0 border-white/[0.08] text-[#7E869B]">
+              <span className="px-3 py-2 rounded-r-lg text-[12px] font-mono bg-white/[0.04] border border-l-0 border-white/[0.10] text-zinc-400">
                 .{exportType}
               </span>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-white/[0.08]">
+          <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-white/[0.07]">
             <button
               type="button"
               disabled={isProcessing}
               onClick={() => setIsExportModalOpen(false)}
-              className="px-3 py-1.5 text-xs text-[#7E869B] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3 py-2 text-[12px] text-zinc-400 hover:text-white transition-colors cursor-pointer disabled:opacity-45"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isProcessing}
-              className="px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+              className="px-4 py-2 bg-white hover:bg-zinc-200 text-zinc-950 rounded-lg text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
             >
               {isProcessing ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Generating...</span>
+                  <span>Generating…</span>
                 </>
               ) : (
-                <span>Download File</span>
+                <span>Download</span>
               )}
             </button>
           </div>

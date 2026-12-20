@@ -37,23 +37,19 @@ export default function InlineDiffBlock({
     <div
       onMouseEnter={onHoverStart}
       onMouseLeave={onHoverEnd}
-      className={`rounded-lg bg-[#0E1118] border border-white/[0.08] overflow-hidden text-xs font-sans ${
-        compact ? '' : 'shadow-sm'
-      }`}
+      className="rounded-lg bg-[#0C0E14] border border-white/[0.08] overflow-hidden text-xs font-sans"
     >
       {/* Slim Header */}
-      <div className="px-2.5 py-1.5 border-b border-white/[0.06] bg-[#141821]/80 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[9.5px] font-mono uppercase tracking-wider text-[#D49A6A] font-medium truncate">
-            {label}
-          </span>
-        </div>
-        <div className="flex items-center gap-1 shrink-0">
+      <div className="px-3 py-1.5 border-b border-white/[0.06] flex items-center justify-between gap-2">
+        <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#D49A6A] truncate">
+          {label}
+        </span>
+        <div className="flex items-center gap-1.5 shrink-0">
           {onReject && (
             <button
               type="button"
               onClick={onReject}
-              className="h-5 px-2 rounded text-[10px] text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] transition-colors cursor-pointer flex items-center gap-1"
+              className="h-5 px-2 rounded text-[10px] text-zinc-400 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer flex items-center gap-1"
               title="Keep original"
             >
               <X className="w-2.5 h-2.5" />
@@ -64,10 +60,10 @@ export default function InlineDiffBlock({
             <button
               type="button"
               onClick={onAccept}
-              className="h-5 px-2 rounded bg-emerald-600/90 hover:bg-emerald-500 text-white text-[10px] font-medium transition-colors cursor-pointer flex items-center gap-1"
+              className="h-5 px-2 rounded bg-white hover:bg-zinc-200 text-zinc-950 text-[10px] font-medium transition-colors cursor-pointer flex items-center gap-1"
               title="Accept this change"
             >
-              <Check className="w-2.5 h-2.5 stroke-[2.5]" />
+              <Check className="w-2.5 h-2.5 stroke-[2.2]" />
               <span>{acceptLabel}</span>
             </button>
           )}

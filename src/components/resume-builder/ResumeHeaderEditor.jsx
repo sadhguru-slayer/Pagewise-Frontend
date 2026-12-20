@@ -6,11 +6,11 @@ import { useResumeStore } from '@/lib/resume/store';
 import { FONT_OPTIONS } from '@/lib/resume/templates';
 
 const inputCls =
-  'h-8 bg-[#141821] border border-white/[0.08] focus:border-[#C88A58]/60 text-zinc-100 placeholder:text-zinc-600 rounded-lg px-2.5 text-xs w-full focus:outline-none transition-colors';
+  'h-8 bg-[#090A0F] border border-white/[0.09] focus:border-[#C88A58]/70 text-zinc-100 placeholder:text-zinc-600 rounded-lg px-2.5 text-[12px] w-full focus:outline-none transition-colors';
 
-const labelCls = 'text-[10px] text-zinc-400 font-mono uppercase tracking-wider';
+const labelCls = 'text-[10px] text-zinc-500 uppercase tracking-[0.14em] font-medium';
 
-const cardCls = 'rounded-xl bg-[#141821]/60 border border-white/[0.07] p-3 space-y-2.5';
+const cardCls = 'pb-5 border-b border-white/[0.07] last:border-b-0 space-y-2.5';
 
 export default function ResumeHeaderEditor() {
   const header = useResumeStore((s) => s.header);

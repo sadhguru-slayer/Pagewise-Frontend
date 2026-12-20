@@ -5,10 +5,10 @@ import { Plus, X } from "lucide-react";
 import { useResumeStore } from "@/lib/resume/store";
 
 const inputClass =
-  "bg-[#1a1d28] border border-white/10 text-white rounded-lg px-2 py-1.5 text-sm w-full focus:outline-none focus:border-accent transition-colors";
+  "bg-[#090A0F] border border-white/[0.09] text-zinc-100 rounded-lg px-2.5 py-1.5 text-[12px] w-full focus:outline-none focus:border-[#C88A58]/70 transition-colors";
 
 const invalidInputClass =
-  "bg-[#1a1d28] border border-red-500/70 text-white rounded-lg px-2 py-1.5 text-sm w-full focus:outline-none focus:border-red-500 transition-colors";
+  "bg-[#090A0F] border border-rose-500/70 text-zinc-100 rounded-lg px-2.5 py-1.5 text-[12px] w-full focus:outline-none focus:border-rose-500 transition-colors";
 
 function isValidUrl(value) {
   if (!value) return true; // empty is OK until filled
@@ -44,31 +44,31 @@ export default function LinkManager({ sectionId }) {
   };
 
   if (!section) {
-    return (
-      <div className="bg-[#0f1117] p-4 rounded-xl text-zinc-500 text-sm">
-        Section not found.
-      </div>
-    );
+    return null;
   }
 
   return (
-    <div className="bg-[#0f1117] p-4 rounded-xl space-y-3">
-      <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-500 font-semibold mb-3">
-        Links
-      </h3>
+    <div className="pt-4 border-t border-white/[0.07] space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-medium">
+          Section links
+        </h3>
+        <span className="text-[10px] font-mono text-zinc-600 truncate max-w-[140px]">
+          {section.title}
+        </span>
+      </div>
 
       {links.length === 0 && (
-        <p className="text-xs text-zinc-600 italic">No links added yet.</p>
+        <p className="text-[12px] text-zinc-600">No links added yet.</p>
       )}
 
       <div className="space-y-2">
         {links.map((link) => (
           <div
             key={link.id}
-            className="flex items-start gap-2 p-2 rounded-lg bg-[#1a1d28] border border-white/5"
+            className="flex items-start gap-2 pb-2 border-b border-white/[0.05] last:border-b-0"
           >
             <div className="flex-1 space-y-1.5 min-w-0">
-              {/* Label */}
               <input
                 type="text"
                 className={inputClass}
@@ -78,7 +78,6 @@ export default function LinkManager({ sectionId }) {
                 }
                 placeholder="Label"
               />
-              {/* URL */}
               <input
                 type="text"
                 className={
@@ -92,27 +91,28 @@ export default function LinkManager({ sectionId }) {
                 placeholder="https://..."
               />
               {invalidUrls[link.id] && (
-                <p className="text-xs text-red-400">Invalid URL</p>
+                <p className="text-[11px] text-rose-400">Invalid URL</p>
               )}
             </div>
-            {/* Delete */}
             <button
+              type="button"
               onClick={() => removeLink(sectionId, link.id)}
-              className="mt-1 p-1 rounded text-zinc-500 hover:text-red-400 hover:bg-red-400/10 transition-colors shrink-0"
+              className="mt-1 p-1 rounded text-zinc-500 hover:text-rose-400 transition-colors shrink-0 cursor-pointer"
               title="Remove link"
             >
-              <X size={14} />
+              <X size={13} strokeWidth={1.6} />
             </button>
           </div>
         ))}
       </div>
 
       <button
+        type="button"
         onClick={handleAdd}
-        className="mt-1 flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 rounded-lg px-3 py-1.5 transition-colors w-full justify-center bg-[#1a1d28]"
+        className="flex items-center gap-1.5 text-[12px] text-zinc-400 hover:text-white border border-white/[0.10] hover:border-white/[0.18] rounded-lg px-3 py-1.5 transition-colors w-full justify-center bg-transparent cursor-pointer"
       >
-        <Plus size={13} />
-        Add Link
+        <Plus size={13} strokeWidth={1.6} />
+        <span>Add link</span>
       </button>
     </div>
   );

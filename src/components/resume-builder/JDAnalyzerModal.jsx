@@ -39,9 +39,9 @@ function AtsGauge({ score }) {
 
   let strokeColor;
   if (score > 85) strokeColor = '#10b981'; // emerald-500
-  else if (score > 65) strokeColor = '#3b82f6'; // blue-500
+  else if (score > 65) strokeColor = '#C88A58'; // PageWise copper
   else if (score >= 40) strokeColor = '#f59e0b'; // amber-500
-  else strokeColor = '#ef4444'; // red-500
+  else strokeColor = '#f43f5e'; // rose-500
 
   return (
     <div className="relative inline-flex items-center justify-center">
@@ -81,10 +81,10 @@ function AtsGauge({ score }) {
 
 /* ─── Grade badge colour ──────────────────────────────────────────── */
 function getGradeBadgeCls(score) {
-  if (score > 85) return 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10';
-  if (score > 65) return 'text-blue-400 border-blue-500/30 bg-blue-500/10';
-  if (score >= 40) return 'text-amber-400 border-amber-500/30 bg-amber-500/10';
-  return 'text-rose-400 border-rose-500/30 bg-rose-500/10';
+  if (score > 85) return 'text-emerald-400 border-emerald-500/25 bg-emerald-500/10';
+  if (score > 65) return 'text-[#D49A6A] border-[#C88A58]/30 bg-[#C88A58]/10';
+  if (score >= 40) return 'text-amber-300 border-amber-500/25 bg-amber-500/10';
+  return 'text-rose-400 border-rose-500/25 bg-rose-500/10';
 }
 
 /* ─── Main Component: Wiser AI Career Intelligence Suite ─────────── */
@@ -490,7 +490,7 @@ export default function JDAnalyzerModal({
 
       toast.success(
         `Loaded recommendations for ${targetSectionTitle || 'your resume'}. Apply them at your cursor!`,
-        { id: toastId, icon: '🎯' }
+        { id: toastId }
       );
       onClose();
     } catch (err) {
@@ -570,31 +570,18 @@ export default function JDAnalyzerModal({
 
       {/* Modal Shell */}
       <div
-        className="relative z-10 w-full max-w-5xl flex flex-col rounded-2xl overflow-hidden shadow-2xl text-[#e2e8f0] animate-in fade-in zoom-in-95 duration-150"
-        style={{
-          background: '#090b13',
-          border: '1px solid rgba(255,255,255,0.08)',
-          height: '88vh',
-        }}
+        className="relative z-10 w-full max-w-5xl flex flex-col rounded-xl overflow-hidden shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] text-[#EDEDF2] bg-[#090A0F] border border-white/[0.09]"
+        style={{ height: '88vh' }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* ── Top Bar with Wiser Branding & Mode Switcher ── */}
-        <div
-          className="px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0"
-          style={{ background: '#111420', borderBottom: '1px solid rgba(255,255,255,0.08)' }}
-        >
-          <div className="flex items-center gap-3">
-            <div
-              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-              style={{ background: 'rgba(200, 138, 88, 0.15)', border: '1px solid rgba(200, 138, 88, 0.3)' }}
-            >
-              <Target className="w-4 h-4 text-[#D49A6A]" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-            {allResumes && allResumes.length > 1 && (
-              <div className="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-black/40 border border-white/[0.08]">
-                <span className="text-[11px] font-mono text-[#7E869B] hidden sm:inline">Resume:</span>
+        {/* Top Bar */}
+        <div className="px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shrink-0 bg-[#0C0E14] border-b border-white/[0.07]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-3 flex-wrap">
+              <h2 className="font-display text-[22px] font-normal text-white leading-tight">
+                Wiser analysis
+              </h2>
+              {allResumes && allResumes.length > 1 && (
                 <select
                   value={effectiveResumeId || ''}
                   onChange={(e) => {
@@ -603,60 +590,54 @@ export default function JDAnalyzerModal({
                     setAnalysisResult(null);
                     setStandaloneResult(null);
                   }}
-                  className="bg-transparent text-xs text-[#EDEDF2] font-semibold focus:outline-none cursor-pointer max-w-[160px] truncate"
+                  className="bg-[#090A0F] border border-white/[0.10] rounded-lg px-2.5 py-1 text-[12px] text-zinc-200 focus:outline-none focus:border-[#C88A58]/70 cursor-pointer max-w-[180px] truncate"
                 >
                   {allResumes.map((r) => (
-                    <option key={r.id} value={r.id} className="bg-[#111420] text-white">
-                      {r.name} {r.is_primary ? '★' : ''}
+                    <option key={r.id} value={r.id} className="bg-[#0C0E14] text-white">
+                      {r.name} {r.is_primary ? '(Master)' : ''}
                     </option>
                   ))}
                 </select>
-              </div>
-            )}
-                <h2 className="text-base font-extrabold text-white tracking-tight">
-                  Wiser AI Studio
-                </h2>
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded font-semibold text-[#D49A6A] bg-[#C88A58]/10 border border-[#C88A58]/20">
-                  Career Intelligence
-                </span>
-              </div>
-              <p className="text-[11px] text-[#6b7280]">
-                {wiserMode === 'jobhelp'
-                  ? 'Match your resume to a specific job description and tailor your bullets.'
-                  : 'Independent quality & parseability audit: power phrasing, impact verification, and bullet polish.'}
-              </p>
+              )}
             </div>
+            <p className="text-[12px] text-zinc-500 mt-0.5">
+              {wiserMode === 'jobhelp'
+                ? 'Compare your resume against a job description and tailor your bullets.'
+                : 'Independent audit of clarity, impact, and ATS parseability.'}
+            </p>
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Mode Switcher Pill */}
-            <div className="flex items-center bg-black/40 p-1 rounded-xl border border-white/[0.08]">
+          <div className="flex items-center gap-4 shrink-0">
+            {/* Quiet Underline Mode Switch */}
+            <div className="flex items-center gap-4 border-b border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => setWiserMode('standalone_ats')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`relative pb-1.5 text-[12px] transition-colors cursor-pointer whitespace-nowrap ${
                   wiserMode === 'standalone_ats'
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    : 'text-[#7E869B] hover:text-white'
+                    ? 'text-white font-medium'
+                    : 'text-zinc-500 hover:text-zinc-200'
                 }`}
               >
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>General Audit &amp; Polish</span>
-                <span className="text-[9px] uppercase px-1 py-0.2 rounded bg-amber-500/20 text-amber-200 font-mono">No JD</span>
+                General audit
+                {wiserMode === 'standalone_ats' && (
+                  <span className="absolute inset-x-0 -bottom-px h-[1.5px] bg-[#C88A58]" />
+                )}
               </button>
 
               <button
                 type="button"
                 onClick={() => setWiserMode('jobhelp')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                className={`relative pb-1.5 text-[12px] transition-colors cursor-pointer whitespace-nowrap ${
                   wiserMode === 'jobhelp'
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                    : 'text-[#7E869B] hover:text-white'
+                    ? 'text-white font-medium'
+                    : 'text-zinc-500 hover:text-zinc-200'
                 }`}
               >
-                <Target className="w-3.5 h-3.5" />
-                <span>Target a Specific Job</span>
-                <span className="text-[9px] uppercase px-1 py-0.2 rounded bg-white/[0.06] text-zinc-300 font-mono">With JD</span>
+                Target a job
+                {wiserMode === 'jobhelp' && (
+                  <span className="absolute inset-x-0 -bottom-px h-[1.5px] bg-[#C88A58]" />
+                )}
               </button>
             </div>
 
@@ -728,7 +709,7 @@ export default function JDAnalyzerModal({
                     <button
                       type="button"
                       onClick={() => setIsPricingModalOpen(true)}
-                      className="w-full py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition cursor-pointer"
+                      className="w-full py-1.5 px-3 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs transition-colors cursor-pointer"
                     >
                       Upgrade Plan
                     </button>
@@ -847,7 +828,7 @@ export default function JDAnalyzerModal({
                     <button
                       type="button"
                       onClick={() => setIsPricingModalOpen(true)}
-                      className="w-full py-1.5 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs transition cursor-pointer"
+                      className="w-full py-1.5 px-3 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-xs transition-colors cursor-pointer"
                     >
                       Upgrade Plan
                     </button>
@@ -1375,43 +1356,31 @@ export default function JDAnalyzerModal({
                           type="button"
                           disabled={isCloningResume || isApplying}
                           onClick={handleCreateTargetedResume}
-                          className="p-3 rounded-xl transition-all cursor-pointer disabled:opacity-60 flex items-center justify-between group hover:border-blue-400/60"
-                          style={{
-                            background: 'rgba(59,130,246,0.06)',
-                            border: '1.5px solid rgba(59,130,246,0.35)',
-                          }}
+                          className="p-3 rounded-lg bg-transparent hover:bg-white/[0.04] border border-white/[0.12] hover:border-[#C88A58]/50 transition-colors cursor-pointer disabled:opacity-50 flex items-center justify-between"
                         >
                           <div className="flex items-center gap-2">
                             {isCloningResume ? (
-                              <Loader2 className="w-4 h-4 animate-spin text-[#3b82f6]" />
+                              <Loader2 className="w-4 h-4 animate-spin text-[#D49A6A]" />
                             ) : (
-                              <Copy className="w-4 h-4 text-[#3b82f6]" />
+                              <Copy className="w-4 h-4 text-zinc-400" strokeWidth={1.6} />
                             )}
-                            <span className="text-xs sm:text-sm font-bold text-white">
-                              {isCloningResume ? 'Cloning…' : 'Clone as Targeted Resume'}
+                            <span className="text-[12px] font-medium text-white">
+                              {isCloningResume ? 'Creating copy…' : 'Clone as targeted resume'}
                             </span>
                           </div>
-                          <span className="text-[10px] font-mono text-blue-400 bg-blue-500/15 px-2 py-0.5 rounded font-semibold">
-                            New Copy
-                          </span>
+                          <span className="text-[10px] font-mono text-zinc-500">New copy</span>
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => setIsPricingModalOpen(true)}
-                          className="p-3 rounded-xl transition-all cursor-pointer flex items-center justify-between group hover:border-blue-400/60"
-                          style={{
-                            background: 'rgba(59,130,246,0.06)',
-                            border: '1.5px solid rgba(59,130,246,0.35)',
-                          }}
+                          className="p-3 rounded-lg bg-transparent hover:bg-white/[0.04] border border-white/[0.12] transition-colors cursor-pointer flex items-center justify-between"
                         >
                           <div className="flex items-center gap-2">
-                            <Award className="w-4 h-4 text-[#3b82f6]" />
-                            <span className="text-xs sm:text-sm font-bold text-white">Upgrade for Extra Workspace</span>
+                            <Award className="w-4 h-4 text-[#D49A6A]" strokeWidth={1.6} />
+                            <span className="text-[12px] font-medium text-white">Change plan for extra workspace</span>
                           </div>
-                          <span className="text-[10px] font-mono text-amber-400 bg-amber-500/15 px-2 py-0.5 rounded font-semibold">
-                            Cap Reached
-                          </span>
+                          <span className="text-[10px] font-mono text-[#D49A6A]">Limit</span>
                         </button>
                       )}
                     </div>
@@ -1427,18 +1396,15 @@ export default function JDAnalyzerModal({
                           handleApplyToThisResume();
                         }
                       }}
-                      className="w-full py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md text-white hover:opacity-95 disabled:opacity-50"
-                      style={{
-                        background: 'linear-gradient(135deg, #C88A58, #B87A47)',
-                      }}
+                      className="w-full py-2.5 px-4 rounded-lg font-medium text-[12px] flex items-center justify-center gap-2 transition-colors cursor-pointer bg-white text-zinc-950 hover:bg-zinc-200 disabled:opacity-45"
                     >
                       {isApplying ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       ) : (
-                        <CheckCircle2 className="w-4 h-4" />
+                        <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.8} />
                       )}
                       <span>
-                        {!resumeId ? 'Open in Studio to Apply Recommendations' : 'Load Recommendations into Resume Editor'}
+                        {!resumeId ? 'Open in studio to apply' : 'Load recommendations into editor'}
                       </span>
                     </button>
                   )}
@@ -1446,22 +1412,17 @@ export default function JDAnalyzerModal({
               </>
             ) : (
               /* Empty state */
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
-                <div
-                  className="w-14 h-14 rounded-2xl flex items-center justify-center"
-                  style={{ background: 'rgba(200, 138, 88, 0.1)', border: '1px solid rgba(200, 138, 88, 0.2)' }}
-                >
-                  <FileSearch className="w-7 h-7 text-[#D49A6A]" />
-                </div>
-                <h3 className="text-sm font-bold text-white">
+              <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2.5">
+                <FileSearch className="w-6 h-6 text-zinc-600 mb-1" strokeWidth={1.5} />
+                <h3 className="font-display text-xl text-white font-normal">
                   {wiserMode === 'jobhelp'
-                    ? 'Paste a Job Description on the left'
-                    : 'Click "Run Resume Audit & AI Polish" on the left'}
+                    ? 'Paste a job description'
+                    : 'Run a resume audit'}
                 </h3>
-                <p className="text-xs max-w-sm leading-relaxed text-[#6b7280]">
+                <p className="text-[12px] max-w-sm leading-relaxed text-zinc-500">
                   {wiserMode === 'jobhelp'
-                    ? 'Wiser AI will evaluate role keyword density, score compatibility, and generate role-tailored bullet upgrades.'
-                    : 'Wiser AI will evaluate your resume for parseability, active power phrasing, and evidence of impact without requiring a job description.'}
+                    ? 'Wiser compares keyword coverage, scores fit, and drafts grounded bullet improvements.'
+                    : 'Wiser checks parseability, active phrasing, and factual impact without needing a job posting.'}
                 </p>
               </div>
             )}

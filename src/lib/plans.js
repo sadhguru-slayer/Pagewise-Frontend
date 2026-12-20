@@ -1,12 +1,12 @@
 export const DEFAULT_PLANS = [
   {
     id: 'free',
-    name: 'Pagewise Free',
+    name: 'PageWise Free',
     tagline: 'Essential resume building forever',
     price: '₹0',
     period: 'forever',
     badge: 'Free Forever',
-    badgeColor: 'bg-white/[0.04] text-[#8E94A5] border-white/[0.08]',
+    badgeColor: 'bg-white/[0.03] text-zinc-400 border-white/[0.08]',
     buttonText: 'Current Free Tier',
     features: [
       '1 resume workspace',
@@ -25,7 +25,7 @@ export const DEFAULT_PLANS = [
     price: '₹49',
     period: 'one-time purchase (24 hours)',
     badge: '24 Hours · 1 Resume',
-    badgeColor: 'bg-[#C88A58]/10 text-[#D49A6A] border-[#C88A58]/25',
+    badgeColor: 'bg-white/[0.04] text-zinc-300 border-white/[0.10]',
     buttonText: 'Get 24h Day Pass',
     popular: false,
     features: [
@@ -40,12 +40,12 @@ export const DEFAULT_PLANS = [
   },
   {
     id: 'pro_monthly',
-    name: 'Pagewise Pro',
+    name: 'PageWise Pro',
     tagline: 'The ultimate career growth & job hunting toolkit',
     price: '₹199',
     period: '/ month',
     badge: 'Recommended',
-    badgeColor: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+    badgeColor: 'bg-[#C88A58]/10 text-[#D49A6A] border-[#C88A58]/25',
     buttonText: 'Upgrade to Pro',
     popular: true,
     features: [

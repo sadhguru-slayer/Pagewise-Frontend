@@ -45,12 +45,14 @@ import {
   Star,
   Undo2,
   Redo2,
+  Lock,
+  MessageSquare,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/lib/auth-context';
 import { resumesApi, templatesApi, paymentsApi } from '@/lib/api';
 import { useResumeStore } from '@/lib/resume/store';
-import { BrandLogo, BRAND_CONFIG } from '@/lib/brand';
+import { BrandLogo, BUTTON_STYLES } from '@/lib/brand';
 import SectionManager from '@/components/resume-builder/SectionManager';
 import SectionTitleStyleEditor from '@/components/resume-builder/SectionTitleStyleEditor';
 import StructuredSectionEditor from '@/components/resume-builder/StructuredSectionEditor';
@@ -65,6 +67,8 @@ import ImportPdfModal from '@/components/resume-builder/ImportPdfModal';
 import JDAnalyzerModal from '@/components/resume-builder/JDAnalyzerModal';
 import WiserAnalysisPanel from '@/components/resume-builder/WiserAnalysisPanel';
 import PricingModal from '@/components/pricing/PricingModal';
+import FeedbackModal from '@/components/feedback/FeedbackModal';
+import Modal from '@/components/ui/Modal';
 import MobileNotice from '@/components/layout/MobileNotice';
 
 function BuilderContent() {
@@ -108,7 +112,7 @@ function BuilderContent() {
   const [wiserWidth, setWiserWidth] = useState(380);
   const [isStudioMenuOpen, setIsStudioMenuOpen] = useState(false);
   const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
-  const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
+  const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [isPrimary, setIsPrimary] = useState(false);
   const [planStatus, setPlanStatus] = useState(null);
@@ -481,288 +485,307 @@ function BuilderContent() {
 
   if (authLoading || initialLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#090b13] text-zinc-100">
+      <div className="min-h-screen flex items-center justify-center bg-[#090A0F] text-zinc-100">
         <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-          <p className="text-sm text-zinc-400">Loading PageWise...</p>
+          <BrandLogo size={28} />
+          <Loader2 className="w-4 h-4 animate-spin text-zinc-500 mt-1" />
+          <p className="text-[11px] text-zinc-500 font-mono">Loading PageWise Studio…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="h-screen max-h-screen bg-[#090b13] text-[#e2e8f0] flex flex-col overflow-hidden select-none">
-      {/* Mobile Screen Recommendation Notice */}
+    <div className="h-screen max-h-screen bg-[#090A0F] text-[#EDEDF2] flex flex-col overflow-hidden select-none selection:bg-[#C88A58]/25 selection:text-[#F3D5B5]">
       <MobileNotice className="mx-2 mt-2 z-40" />
 
       {/* ─── STUDIO HEADER ─────────────────────────────────────────────────── */}
-      <header className="h-12 border-b border-white/[0.07] bg-[#111420]/95 backdrop-blur-md px-3 sm:px-4 flex items-center justify-between shrink-0 z-30">
-        {/* Left: Back + Resume Name + Save Status */}
+      <header className="h-12 border-b border-white/[0.07] bg-[#08090D] px-3 sm:px-4 flex items-center justify-between shrink-0 z-30">
+        {/* Left: Back + Logo + Resume Name + Save Status */}
         <div className="flex items-center gap-2.5 min-w-0">
           <Link
             href="/dashboard"
-            className="flex items-center justify-center p-1.5 rounded-lg text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.06] transition-colors cursor-pointer shrink-0"
+            className="flex items-center justify-center p-1.5 rounded-md text-zinc-500 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer shrink-0"
             title="Return to Dashboard"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" strokeWidth={1.6} />
           </Link>
 
-          <div className="hidden sm:flex items-center gap-1.5 shrink-0">
-            <Link href="/dashboard" title="Resumo Studio">
-              <BrandLogo size={22} />
-            </Link>
-            <button
-              onClick={() => setIsSubscriptionModalOpen(true)}
-              className="text-[10px] font-mono px-1.5 py-0.5 rounded uppercase font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white border border-zinc-700 transition cursor-pointer"
-              title="Click to view Studio Subscription, Quotas & Invoices"
-            >
-              {planStatus?.plan_name || 'Free'}
-            </button>
-          </div>
+          <Link href="/dashboard" title="PageWise Studio" className="hidden sm:inline-flex shrink-0">
+            <BrandLogo size={20} />
+          </Link>
 
-          <div className="h-4 w-px bg-white/[0.07] shrink-0" />
+          <div className="h-4 w-px bg-white/[0.08] shrink-0 hidden sm:block" />
 
-          {/* Editable Resume Name */}
           <input
             type="text"
             value={resumeName}
             onChange={(e) => setResumeName(e.target.value)}
-            className="bg-transparent focus:bg-[#111420] border border-transparent focus:border-white/[0.12] px-2 py-1 rounded-lg text-sm font-semibold text-[#e2e8f0] tracking-tight focus:outline-none max-w-[140px] sm:max-w-[220px] transition-colors placeholder:text-zinc-600"
-            placeholder="Resume Name"
+            className="bg-transparent focus:bg-white/[0.03] border border-transparent focus:border-white/[0.10] px-2 py-1 rounded-md text-[13px] font-medium text-zinc-100 tracking-tight focus:outline-none max-w-[140px] sm:max-w-[240px] transition-colors placeholder:text-zinc-600"
+            placeholder="Untitled resume"
           />
 
-          {/* Save Status Indicator */}
-          <div className="hidden md:flex items-center gap-1.5 ml-0.5">
+          {/* Quiet save status dot */}
+          <div className="hidden md:flex items-center gap-1.5 ml-0.5 shrink-0">
             {isSaving ? (
               <Loader2 className="w-3 h-3 animate-spin text-zinc-500" />
             ) : isDirty ? (
               <>
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0" />
-                <span className="text-xs text-amber-400">Unsaved changes</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C88A58]" />
+                <span className="text-[11px] text-zinc-400">Unsaved</span>
               </>
             ) : (
               <>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                <span className="text-xs text-emerald-400">Saved</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400/80" />
+                <span className="text-[11px] text-zinc-500">Saved</span>
               </>
             )}
           </div>
         </div>
 
-        {/* Center: Icon-only panel toggles */}
-        <div className="hidden lg:flex items-center bg-zinc-900/60 border border-white/[0.06] rounded-xl p-0.5 gap-0.5">
+        {/* Center: Minimal Panel Toggles */}
+        <div className="hidden lg:flex items-center gap-0.5">
           <button
+            type="button"
             onClick={() => setIsLeftCollapsed(!isLeftCollapsed)}
-            className={`p-2 rounded-lg transition-colors cursor-pointer ${
+            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
               !isLeftCollapsed
-                ? 'bg-blue-600/20 text-blue-400'
-                : 'text-zinc-500 hover:text-zinc-300'
+                ? 'bg-white/[0.07] text-white'
+                : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.03]'
             }`}
-            title={isLeftCollapsed ? 'Expand Menu Panel' : 'Collapse Menu Panel'}
+            title={isLeftCollapsed ? 'Show menu panel' : 'Hide menu panel'}
           >
-            <PanelLeft className="w-3.5 h-3.5" />
+            <PanelLeft className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
 
           <button
+            type="button"
             onClick={() => setIsEditorCollapsed(!isEditorCollapsed)}
-            className={`p-2 rounded-lg transition-colors cursor-pointer ${
+            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
               !isEditorCollapsed
-                ? 'bg-blue-600/20 text-blue-400'
-                : 'text-zinc-500 hover:text-zinc-300'
+                ? 'bg-white/[0.07] text-white'
+                : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.03]'
             }`}
-            title={isEditorCollapsed ? 'Expand Text Editor' : 'Collapse Text Editor'}
+            title={isEditorCollapsed ? 'Show editor' : 'Hide editor'}
           >
-            <Edit3 className="w-3.5 h-3.5" />
+            <Edit3 className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
 
           <button
+            type="button"
             onClick={() => setIsPreviewCollapsed(!isPreviewCollapsed)}
-            className={`p-2 rounded-lg transition-colors cursor-pointer ${
+            className={`p-1.5 rounded-md transition-colors cursor-pointer ${
               !isPreviewCollapsed
-                ? 'bg-blue-600/20 text-blue-400'
-                : 'text-zinc-500 hover:text-zinc-300'
+                ? 'bg-white/[0.07] text-white'
+                : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/[0.03]'
             }`}
-            title={isPreviewCollapsed ? 'Expand Resume Preview' : 'Collapse Resume Preview'}
+            title={isPreviewCollapsed ? 'Show preview' : 'Hide preview'}
           >
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-3.5 h-3.5" strokeWidth={1.6} />
           </button>
         </div>
 
         {/* Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Wiser AI Docked Panel Toggle & Score Chip */}
+          {/* Wiser AI Toggle */}
           <button
+            type="button"
             onClick={() => {
               if (useResumeStore.getState().isDirty) saveResume();
               const nextOpen = !isWiserPanelOpen;
-              // On narrower laptop screens, collapse the Left rail when opening Wiser AI
-              // so Editor + Preview + Wiser all remain spacious and readable.
               if (nextOpen && !isLeftCollapsed && typeof window !== 'undefined' && window.innerWidth < 1440) {
                 setIsLeftCollapsed(true);
               }
               setIsWiserPanelOpen(nextOpen);
             }}
-            className={`border rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer relative ${
+            className={`rounded-lg px-2.5 py-1.5 text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer border ${
               isWiserPanelOpen
-                ? "bg-[#C88A58]/25 border-[#C88A58] text-white shadow-sm ring-1 ring-[#C88A58]/40"
-                : "bg-[#C88A58]/10 hover:bg-[#C88A58]/20 text-[#D49A6A] border-[#C88A58]/25 hover:border-[#C88A58]/40"
+                ? 'bg-[#C88A58]/15 border-[#C88A58]/50 text-white'
+                : 'bg-transparent border-white/[0.08] hover:border-white/[0.18] text-zinc-300 hover:text-white'
             }`}
-            title="Toggle Wiser AI: ATS Score, Bullet Polish & Role Alignment Panel"
+            title="Toggle Wiser AI panel"
           >
-            <Target className="w-3.5 h-3.5 text-[#D49A6A]" />
+            <Target className={`w-3.5 h-3.5 ${isWiserPanelOpen ? 'text-[#D49A6A]' : 'text-zinc-400'}`} strokeWidth={1.6} />
             {targetAtsScore !== null && targetAtsScore !== undefined ? (
-              <span className="font-mono font-bold tracking-tight">
-                {targetAtsScore} · {targetAtsScore > 85 ? "Strong" : targetAtsScore > 65 ? "Good" : "Needs Work"}
+              <span className="font-mono tabular-nums text-[11px]">
+                {targetAtsScore}%
               </span>
             ) : (
-              <span>Wiser AI</span>
+              <span className="hidden sm:inline">Wiser</span>
             )}
           </button>
 
-          {/* Pilot Feedback Mail Link */}
-          <a
-            href="mailto:pagewises@gmail.com?subject=PageWise%20Builder%20Feedback"
-            className="hidden xl:inline-flex items-center gap-1 text-[11px] font-mono text-[#D49A6A] hover:text-white px-2.5 py-1.5 rounded-xl border border-[#C88A58]/25 bg-[#C88A58]/10 transition-colors"
-            title="Pilot Release: Report an edge case or feedback to pagewises@gmail.com"
+          {/* In-House Feedback Button (matches Dashboard & Settings) */}
+          <button
+            type="button"
+            onClick={() => setIsFeedbackModalOpen(true)}
+            className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] text-zinc-400 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer"
+            title="Share feedback with the PageWise team"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C88A58] animate-pulse" />
-            <span>Pilot Feedback</span>
-          </a>
+            <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.6} />
+            <span>Feedback</span>
+          </button>
 
-
-
-          {/* Global Undo & Redo (Canva + Word Style) */}
-          <div className="flex items-center bg-white/[0.04] p-0.5 rounded-xl border border-white/[0.08]">
+          {/* Undo / Redo */}
+          <div className="hidden sm:flex items-center">
             <button
               type="button"
               onClick={undo}
               disabled={!canUndo}
-              className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                 canUndo
-                  ? 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'
-                  : 'text-zinc-600 cursor-not-allowed opacity-40'
+                  ? 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+                  : 'text-zinc-700 cursor-not-allowed'
               }`}
-              title="Undo layout & content changes (Ctrl+Z)"
+              title="Undo (Ctrl+Z)"
             >
-              <Undo2 className="w-3.5 h-3.5" />
+              <Undo2 className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
-            <div className="w-px h-3.5 bg-white/[0.1] my-auto" />
             <button
               type="button"
               onClick={redo}
               disabled={!canRedo}
-              className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
+              className={`p-1.5 rounded-md transition-colors cursor-pointer ${
                 canRedo
-                  ? 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'
-                  : 'text-zinc-600 cursor-not-allowed opacity-40'
+                  ? 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
+                  : 'text-zinc-700 cursor-not-allowed'
               }`}
-              title="Redo layout & content changes (Ctrl+Y or Ctrl+Shift+Z)"
+              title="Redo (Ctrl+Y)"
             >
-              <Redo2 className="w-3.5 h-3.5" />
+              <Redo2 className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
           </div>
 
           {/* Templates */}
           <button
+            type="button"
             onClick={() => setIsTemplateModalOpen(true)}
-            className="border border-white/10 text-zinc-400 hover:text-white hover:border-white/20 rounded-xl px-3 py-1.5 text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[12px] text-zinc-400 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer"
           >
-            <LayoutTemplate className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Templates</span>
+            <LayoutTemplate className="w-3.5 h-3.5" strokeWidth={1.6} />
+            <span>Templates</span>
           </button>
 
-          {/* Mobile view toggle */}
-          <div className="flex lg:hidden bg-zinc-900 p-0.5 rounded-lg border border-white/[0.07]">
+          {/* Mobile view switch */}
+          <div className="flex lg:hidden items-center bg-white/[0.03] p-0.5 rounded-lg border border-white/[0.07]">
             <button
+              type="button"
               onClick={() => setMobileView('editor')}
               className={`p-1.5 rounded-md text-xs ${
-                mobileView === 'editor' ? 'bg-blue-600 text-white font-medium' : 'text-zinc-400 hover:text-white'
+                mobileView === 'editor' ? 'bg-white/[0.10] text-white' : 'text-zinc-500'
               }`}
               title="Editor"
             >
-              <Edit3 className="w-3.5 h-3.5" />
+              <Edit3 className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
             <button
+              type="button"
               onClick={() => setMobileView('preview')}
               className={`p-1.5 rounded-md text-xs ${
-                mobileView === 'preview' ? 'bg-blue-600 text-white font-medium' : 'text-zinc-400 hover:text-white'
+                mobileView === 'preview' ? 'bg-white/[0.10] text-white' : 'text-zinc-500'
               }`}
               title="Preview"
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
             <button
+              type="button"
               onClick={() => {
                 setMobileView('wiser');
                 setIsWiserPanelOpen(true);
               }}
               className={`p-1.5 rounded-md text-xs ${
-                mobileView === 'wiser' ? 'bg-[#C88A58] text-white font-medium' : 'text-zinc-400 hover:text-white'
+                mobileView === 'wiser' ? 'bg-[#C88A58]/20 text-[#D49A6A]' : 'text-zinc-500'
               }`}
               title="Wiser AI"
             >
-              <Target className="w-3.5 h-3.5" />
+              <Target className="w-3.5 h-3.5" strokeWidth={1.6} />
             </button>
           </div>
 
-          {/* Studio Quick Actions Dropdown Menu */}
+          {/* Studio Overflow Menu */}
           <div className="relative" ref={studioMenuRef}>
             <button
+              type="button"
               onClick={() => setIsStudioMenuOpen(!isStudioMenuOpen)}
-              className="p-1.5 rounded-xl border border-white/10 hover:border-white/20 text-zinc-400 hover:text-white transition-colors cursor-pointer"
-              title="Studio Actions Menu"
+              className="p-1.5 rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
+              title="More actions"
             >
-              <MoreVertical className="w-4 h-4" />
+              <MoreVertical className="w-4 h-4" strokeWidth={1.6} />
             </button>
 
             {isStudioMenuOpen && (
-              <div
-                className="origin-top-right absolute right-0 mt-2 w-56 rounded-2xl shadow-2xl p-1.5 z-50 overflow-hidden"
-                style={{
-                  background: '#0F121A',
-                  border: `1px solid ${BRAND_CONFIG.colors.borderSubtle}`,
-                }}
-              >
+              <div className="origin-top-right absolute right-0 mt-2 w-56 rounded-xl bg-[#0C0E14] border border-white/[0.09] shadow-[0_18px_48px_-12px_rgba(0,0,0,0.8)] p-1.5 z-50">
                 <button
+                  type="button"
                   onClick={() => { setIsStudioMenuOpen(false); handleOpenSaveTemplate(); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-[#F1F3F9] hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] text-zinc-200 hover:bg-white/[0.05] hover:text-white transition-colors text-left cursor-pointer"
                 >
-                  <BookmarkPlus className="w-4 h-4 text-amber-500" />
-                  <span>Save Format as Template</span>
+                  <BookmarkPlus className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
+                  <span>Save format as template</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => { setIsStudioMenuOpen(false); setIsTemplateModalOpen(true); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-[#F1F3F9] hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] text-zinc-200 hover:bg-white/[0.05] hover:text-white transition-colors text-left cursor-pointer"
                 >
-                  <LayoutTemplate className="w-4 h-4 text-blue-400" />
-                  <span>Browse Templates</span>
+                  <LayoutTemplate className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
+                  <span>Browse templates</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => { setIsStudioMenuOpen(false); setIsImportModalOpen(true); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-[#F1F3F9] hover:bg-white/[0.06] transition-colors text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] text-zinc-200 hover:bg-white/[0.05] hover:text-white transition-colors text-left cursor-pointer"
                 >
-                  <Upload className="w-4 h-4 text-emerald-400" />
-                  <span>Import Resume (PDF / Word)</span>
+                  <Upload className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
+                  <span>Import PDF / Word</span>
+                </button>
+
+                <div className="my-1 border-t border-white/[0.06]" />
+
+                <button
+                  type="button"
+                  onClick={() => { setIsStudioMenuOpen(false); setIsPricingModalOpen(true); }}
+                  className="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-lg text-[12px] text-zinc-200 hover:bg-white/[0.05] hover:text-white transition-colors text-left cursor-pointer"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <CreditCard className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
+                    <span>Plan &amp; quotas</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-zinc-500">
+                    {planStatus?.plan_type === 'pro_monthly'
+                      ? 'Pro'
+                      : planStatus?.plan_type === 'pilot'
+                      ? 'Pilot'
+                      : planStatus?.plan_type === 'day_pass'
+                      ? 'Pass'
+                      : 'Free'}
+                  </span>
                 </button>
 
                 <button
-                  onClick={() => { setIsStudioMenuOpen(false); setIsSubscriptionModalOpen(true); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-[#F1F3F9] hover:bg-white/[0.06] transition-colors text-left cursor-pointer border-t border-white/[0.06] mt-1 pt-2"
+                  type="button"
+                  onClick={() => { setIsStudioMenuOpen(false); setIsFeedbackModalOpen(true); }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] text-zinc-200 hover:bg-white/[0.05] hover:text-white transition-colors text-left cursor-pointer"
                 >
-                  <CreditCard className="w-4 h-4 text-amber-500" />
-                  <span>Subscription &amp; Quotas</span>
+                  <MessageSquare className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
+                  <span>Share feedback</span>
                 </button>
 
                 {!isPrimary && (
-                  <button
-                    onClick={() => { setIsStudioMenuOpen(false); handleSetMasterFromBuilder(); }}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-[#F1F3F9] hover:bg-white/[0.06] transition-colors text-left cursor-pointer border-t border-white/[0.06] mt-1 pt-2"
-                  >
-                    <Star className="w-4 h-4 text-amber-400" />
-                    <span>Set as Master Resume</span>
-                  </button>
+                  <>
+                    <div className="my-1 border-t border-white/[0.06]" />
+                    <button
+                      type="button"
+                      onClick={() => { setIsStudioMenuOpen(false); handleSetMasterFromBuilder(); }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] text-[#D49A6A] hover:bg-white/[0.05] transition-colors text-left cursor-pointer"
+                    >
+                      <Star className="w-3.5 h-3.5" strokeWidth={1.6} />
+                      <span>Set as master resume</span>
+                    </button>
+                  </>
                 )}
               </div>
             )}
@@ -770,28 +793,29 @@ function BuilderContent() {
 
           <ExportMenu />
 
-          {/* Manual Save or Read-Only Indicator */}
+          {/* Save or Read-Only */}
           {isLocked ? (
             <button
               type="button"
               onClick={handleSetMasterFromBuilder}
-              className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Set this resume as your Master Resume to enable editing"
+              className="border border-[#C88A58]/40 text-[#D49A6A] hover:bg-[#C88A58]/10 rounded-lg px-2.5 py-1.5 text-[12px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Set as master resume to enable editing"
             >
-              <span>🔒 Read-Only (Set Master)</span>
+              <Lock className="w-3 h-3" strokeWidth={1.6} />
+              <span className="hidden sm:inline">Read-only</span>
             </button>
           ) : isDirty ? (
             <button
               type="button"
               onClick={handleManualSave}
               disabled={isSaving}
-              className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className={`${BUTTON_STYLES.secondary} px-3 py-1.5 text-[12px] inline-flex items-center gap-1.5`}
               title="Save resume (Ctrl+S)"
             >
               {isSaving ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <Save className="w-3.5 h-3.5" />
+                <Save className="w-3.5 h-3.5 text-[#D49A6A]" strokeWidth={1.6} />
               )}
               <span>Save</span>
             </button>
@@ -799,195 +823,194 @@ function BuilderContent() {
         </div>
       </header>
 
-      {/* Read-Only Workspace Alert Banner */}
+      {/* Read-Only Banner */}
       {isLocked && (
-        <div className="bg-amber-950/90 border-b border-amber-500/40 px-4 py-2.5 flex items-center justify-between text-xs text-amber-200 z-30 shrink-0">
+        <div className="bg-[#0C0E14] border-b border-[#C88A58]/30 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[12px] text-zinc-300 z-30 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="font-bold">🔒 Read-Only Workspace</span>
-            <span className="text-zinc-300 hidden md:inline">
-              — You have reached your active workspace limit for {planStatus?.plan_name || 'your current plan'}. You can inspect and export this resume, but changes cannot be saved.
+            <Lock className="w-3.5 h-3.5 text-[#D49A6A] shrink-0" strokeWidth={1.6} />
+            <span>
+              <strong className="text-white font-medium">Read-only workspace</strong>
+              <span className="text-zinc-400 hidden md:inline">
+                {' '}— active workspace limit reached for {planStatus?.plan_name || 'your plan'}. You can inspect and export this copy.
+              </span>
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <button
+              type="button"
               onClick={handleSetMasterFromBuilder}
-              className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition cursor-pointer shadow-sm"
+              className="text-[12px] font-medium text-[#D49A6A] hover:text-[#F3D5B5] transition-colors cursor-pointer"
             >
-              Set as Master Resume
+              Set as master
             </button>
             <button
+              type="button"
               onClick={() => setIsPricingModalOpen(true)}
-              className="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white font-medium text-xs border border-zinc-700 transition cursor-pointer"
+              className="text-[12px] text-zinc-300 hover:text-white transition-colors cursor-pointer"
             >
-              Upgrade Plan
+              Change plan
             </button>
           </div>
         </div>
       )}
 
-      {/* ─── 3-PANEL WORKSPACE WITH SMOOTH SLIDING & RESIZABLE PANELS ───────── */}
-      <div className="flex-1 flex overflow-hidden relative min-h-0 bg-[#090B11]">
-        {/* ── 1. LEFT PANEL: MENU & SECTIONS ──────────────────────────────── */}
+      {/* ─── 3-PANEL WORKSPACE ──────────────────────────────────────────────── */}
+      <div className="flex-1 flex overflow-hidden relative min-h-0 bg-[#090A0F]">
+        {/* 1. LEFT PANEL */}
         {isLeftCollapsed ? (
-          <div className="w-11 bg-[#090B11] border-r border-white/[0.07] flex flex-col items-center py-3 gap-2 shrink-0 z-10 transition-[width,opacity] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]">
+          <div className="w-10 bg-[#08090D] border-r border-white/[0.06] flex flex-col items-center py-3 gap-2 shrink-0 z-10">
             <button
+              type="button"
               onClick={() => setIsLeftCollapsed(false)}
-              title="Expand Left Menu"
-              className="p-1.5 rounded-lg bg-zinc-800 hover:bg-blue-600 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              title="Expand menu"
+              className="p-1.5 rounded-md text-zinc-500 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
             >
-              <ChevronsRight className="w-4 h-4" />
+              <ChevronsRight className="w-4 h-4" strokeWidth={1.6} />
             </button>
-            <div className="h-px w-6 bg-white/[0.07] my-1" />
+            <div className="h-px w-5 bg-white/[0.07] my-1" />
             <button
+              type="button"
               onClick={() => { setIsLeftCollapsed(false); setLeftTab('sections'); }}
               title="Sections"
-              className={`p-2 rounded-lg text-xs cursor-pointer transition-colors ${
-                leftTab === 'sections' ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04]'
+              className={`p-1.5 rounded-md cursor-pointer transition-colors ${
+                leftTab === 'sections' ? 'text-[#D49A6A] bg-white/[0.05]' : 'text-zinc-500 hover:text-zinc-200'
               }`}
             >
-              <Layers className="w-4 h-4" />
+              <Layers className="w-4 h-4" strokeWidth={1.6} />
             </button>
             <button
+              type="button"
               onClick={() => { setIsLeftCollapsed(false); setLeftTab('header'); }}
               title="Header"
-              className={`p-2 rounded-lg text-xs cursor-pointer transition-colors ${
-                leftTab === 'header' ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04]'
+              className={`p-1.5 rounded-md cursor-pointer transition-colors ${
+                leftTab === 'header' ? 'text-[#D49A6A] bg-white/[0.05]' : 'text-zinc-500 hover:text-zinc-200'
               }`}
             >
-              <Heading className="w-4 h-4" />
+              <Heading className="w-4 h-4" strokeWidth={1.6} />
             </button>
             <button
+              type="button"
               onClick={() => { setIsLeftCollapsed(false); setLeftTab('settings'); }}
-              title="Page Settings"
-              className={`p-2 rounded-lg text-xs cursor-pointer transition-colors ${
-                leftTab === 'settings' ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20' : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04]'
+              title="Page settings"
+              className={`p-1.5 rounded-md cursor-pointer transition-colors ${
+                leftTab === 'settings' ? 'text-[#D49A6A] bg-white/[0.05]' : 'text-zinc-500 hover:text-zinc-200'
               }`}
             >
-              <Settings className="w-4 h-4" />
+              <Settings className="w-4 h-4" strokeWidth={1.6} />
             </button>
           </div>
         ) : (
           <div
             style={{ width: `${leftWidth}px` }}
-            className={`h-full border-r border-white/[0.07] bg-[#0E1118] flex flex-col shrink-0 min-h-0 overflow-hidden ${
+            className={`h-full border-r border-white/[0.07] bg-[#0B0D12] flex flex-col shrink-0 min-h-0 overflow-hidden ${
               isDraggingLeft ? '' : 'transition-[width,opacity] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
             } ${
               mobileView === 'preview' ? 'hidden lg:flex' : 'flex'
             }`}
           >
-            {/* Left Header: Icon-only Tabs + Collapse */}
-            <div className="flex items-center justify-between border-b border-white/[0.06] p-1.5 shrink-0">
-              <div className="flex items-center gap-1 flex-1 mr-1">
-                <button
-                  onClick={() => setLeftTab('sections')}
-                  title="Sections"
-                  className={`p-2 rounded-lg cursor-pointer transition-colors ${
-                    leftTab === 'sections'
-                      ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20'
-                      : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04]'
-                  }`}
-                >
-                  <Layers className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setLeftTab('header')}
-                  title="Header"
-                  className={`p-2 rounded-lg cursor-pointer transition-colors ${
-                    leftTab === 'header'
-                      ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20'
-                      : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04]'
-                  }`}
-                >
-                  <Heading className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => setLeftTab('settings')}
-                  title="Page Settings"
-                  className={`p-2 rounded-lg cursor-pointer transition-colors ${
-                    leftTab === 'settings'
-                      ? 'bg-blue-600/20 text-blue-400 border border-blue-500/20'
-                      : 'text-zinc-500 hover:text-zinc-300 hover:bg-white/[0.04]'
-                  }`}
-                >
-                  <Settings className="w-4 h-4" />
-                </button>
+            {/* Left Underline Tabs + Collapse */}
+            <div className="flex items-center justify-between border-b border-white/[0.07] px-3 shrink-0">
+              <div className="flex items-center gap-4">
+                {[
+                  { id: 'sections', label: 'Sections' },
+                  { id: 'header', label: 'Header' },
+                  { id: 'settings', label: 'Page' },
+                ].map((t) => {
+                  const active = leftTab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setLeftTab(t.id)}
+                      className={`relative py-2.5 text-[12px] transition-colors cursor-pointer ${
+                        active ? 'text-white font-medium' : 'text-zinc-500 hover:text-zinc-200'
+                      }`}
+                    >
+                      {t.label}
+                      {active && (
+                        <span className="absolute inset-x-0 -bottom-px h-[1.5px] bg-[#C88A58]" />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
               <button
+                type="button"
                 onClick={() => setIsLeftCollapsed(true)}
-                title="Collapse Menu"
-                className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+                title="Collapse menu"
+                className="p-1 rounded-md text-zinc-500 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
               >
-                <ChevronsLeft className="w-4 h-4" />
+                <ChevronsLeft className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
             </div>
 
             {/* Left Scrollable Content */}
-            <div className="flex-1 overflow-y-auto min-h-0 p-3 space-y-4">
+            <div className="flex-1 overflow-y-auto min-h-0 divide-y divide-white/[0.06]">
               {leftTab === 'sections' && (
                 <>
                   <SectionManager />
-                  <SectionTitleStyleEditor sectionId={activeSectionId || sections[0]?.id} />
-                  <SectionDividerEditor sectionId={activeSectionId || sections[0]?.id} />
+                  <div className="p-3.5 space-y-5">
+                    <SectionTitleStyleEditor sectionId={activeSectionId || sections[0]?.id} />
+                    <SectionDividerEditor sectionId={activeSectionId || sections[0]?.id} />
+                    <LinkManager sectionId={activeSectionId || sections[0]?.id} />
+                  </div>
                 </>
               )}
 
               {leftTab === 'header' && (
-                <>
+                <div className="p-3.5">
                   <ResumeHeaderEditor />
-                </>
+                </div>
               )}
 
               {leftTab === 'settings' && (
-                <>
+                <div className="p-3.5">
                   <PageSettingsEditor />
-                  <LinkManager />
-                </>
+                </div>
               )}
             </div>
 
-            {/* "Save as Template" button — accessible directly from the sidebar */}
-            <div className="p-3 border-t border-white/[0.06] shrink-0">
+            {/* Quiet Save-as-Template footer action */}
+            <div className="px-3.5 py-2.5 border-t border-white/[0.06] shrink-0">
               <button
+                type="button"
                 onClick={handleOpenSaveTemplate}
-                className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/25 text-xs font-semibold transition-all cursor-pointer"
-                title="Save current typography and format styling as a reusable template"
+                className={`${BUTTON_STYLES.ghost} w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-[12px]`}
+                title="Save current typography and margins as a reusable template"
               >
-                <BookmarkPlus className="w-3.5 h-3.5 shrink-0" />
-                <span>Save Format as Template</span>
+                <BookmarkPlus className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
+                <span>Save as template</span>
               </button>
             </div>
           </div>
         )}
 
-        {/* ── DRAGGABLE DIVIDER 1: Left <-> Editor ────────────────────────── */}
+        {/* Hairline Resize Divider 1 */}
         {!isLeftCollapsed && !isEditorCollapsed && (
           <div
             onMouseDown={startDragLeft}
             onDoubleClick={() => setLeftWidth(310)}
-            title="Drag to resize panel (Double-click to reset)"
-            className={`w-1.5 hover:w-2 bg-zinc-900 hover:bg-[#C88A58]/80 cursor-col-resize shrink-0 transition-all z-20 flex flex-col items-center justify-center gap-1 group ${
-              isDraggingLeft ? 'bg-[#C88A58] w-2' : ''
+            title="Drag to resize (double-click to reset)"
+            className={`w-1 cursor-col-resize shrink-0 transition-colors z-20 hover:bg-[#C88A58]/70 ${
+              isDraggingLeft ? 'bg-[#C88A58]' : 'bg-transparent'
             }`}
-          >
-            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
-            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
-            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
-          </div>
+          />
         )}
 
-        {/* ── 2. CENTER PANEL: RICH TEXT EDITOR ───────────────────────────── */}
+        {/* 2. CENTER PANEL: EDITOR */}
         {isEditorCollapsed ? (
-          <div className="w-10 bg-[#090b13] border-r border-white/[0.07] flex flex-col items-center py-3 gap-3 shrink-0 z-10">
+          <div className="w-10 bg-[#08090D] border-r border-white/[0.06] flex flex-col items-center py-3 gap-3 shrink-0 z-10">
             <button
+              type="button"
               onClick={() => setIsEditorCollapsed(false)}
-              title="Expand Text Editor"
-              className="p-1.5 rounded-lg bg-zinc-800 hover:bg-blue-600 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              title="Expand editor"
+              className="p-1.5 rounded-md text-zinc-500 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
             >
-              <ChevronsRight className="w-4 h-4" />
+              <ChevronsRight className="w-4 h-4" strokeWidth={1.6} />
             </button>
-            <div className="flex-1 flex items-center justify-center [writing-mode:vertical-lr] rotate-180 text-[11px] font-semibold text-zinc-500 tracking-wider uppercase">
-              Text Editor (Collapsed)
+            <div className="flex-1 flex items-center justify-center [writing-mode:vertical-lr] rotate-180 text-[10px] font-mono text-zinc-600 tracking-[0.16em] uppercase">
+              Editor
             </div>
           </div>
         ) : (
@@ -995,7 +1018,7 @@ function BuilderContent() {
             style={{
               width: isPreviewCollapsed ? '100%' : `${editorWidth}px`,
             }}
-            className={`h-full flex flex-col bg-[#0B0E15] border-r border-white/[0.07] overflow-hidden shrink-0 min-h-0 ${
+            className={`h-full flex flex-col bg-[#090A0F] border-r border-white/[0.07] overflow-hidden shrink-0 min-h-0 ${
               isDraggingEditor ? '' : 'transition-[width,opacity] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
             } ${
               isPreviewCollapsed ? 'flex-1' : ''
@@ -1005,58 +1028,60 @@ function BuilderContent() {
           </div>
         )}
 
-        {/* ── DRAGGABLE DIVIDER 2: Editor <-> Preview ─────────────────────── */}
+        {/* Hairline Resize Divider 2 */}
         {!isEditorCollapsed && !isPreviewCollapsed && (
           <div
             onMouseDown={startDragEditor}
             onDoubleClick={() => setEditorWidth(440)}
-            title="Drag to resize editor & preview (Double-click to reset)"
-            className={`w-1.5 hover:w-2 bg-zinc-900 hover:bg-[#C88A58]/80 cursor-col-resize shrink-0 transition-all z-20 flex flex-col items-center justify-center gap-1 group ${
-              isDraggingEditor ? 'bg-[#C88A58] w-2' : ''
+            title="Drag to resize (double-click to reset)"
+            className={`w-1 cursor-col-resize shrink-0 transition-colors z-20 hover:bg-[#C88A58]/70 ${
+              isDraggingEditor ? 'bg-[#C88A58]' : 'bg-transparent'
             }`}
-          >
-            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
-            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
-            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
-          </div>
+          />
         )}
 
-        {/* ── 3. RIGHT PANEL: LIVE A4 PREVIEW ─────────────────────────────── */}
+        {/* 3. RIGHT PANEL: LIVE A4 PREVIEW */}
         {isPreviewCollapsed ? (
-          <div className="w-10 bg-[#090b13] flex flex-col items-center py-3 gap-3 shrink-0 z-10">
+          <div className="w-10 bg-[#08090D] flex flex-col items-center py-3 gap-3 shrink-0 z-10">
             <button
+              type="button"
               onClick={() => setIsPreviewCollapsed(false)}
-              title="Expand Live Preview"
-              className="p-1.5 rounded-lg bg-zinc-800 hover:bg-blue-600 text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              title="Expand preview"
+              className="p-1.5 rounded-md text-zinc-500 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
             >
-              <ChevronsLeft className="w-4 h-4" />
+              <ChevronsLeft className="w-4 h-4" strokeWidth={1.6} />
             </button>
-            <div className="flex-1 flex items-center justify-center [writing-mode:vertical-lr] rotate-180 text-[11px] font-semibold text-zinc-500 tracking-wider uppercase">
-              Resume Preview (Collapsed)
+            <div className="flex-1 flex items-center justify-center [writing-mode:vertical-lr] rotate-180 text-[10px] font-mono text-zinc-600 tracking-[0.16em] uppercase">
+              Preview
             </div>
           </div>
         ) : (
           <div
-            className={`h-full flex-1 min-w-0 bg-[#111420] flex flex-col overflow-hidden min-h-0 ${
+            className={`h-full flex-1 min-w-0 bg-[#0E1016] flex flex-col overflow-hidden min-h-0 ${
               mobileView === 'editor' ? 'hidden lg:flex' : 'flex'
             }`}
           >
-            {/* Preview Toolbar */}
-            <div className="px-4 py-2 border-b border-white/[0.07] bg-[#111420] flex items-center justify-between shrink-0">
-              <span className="text-xs text-zinc-500 uppercase tracking-wider font-medium">Preview</span>
+            <div className="px-4 h-10 border-b border-white/[0.07] bg-[#0B0D12] flex items-center justify-between shrink-0">
+              <span className="text-[10px] text-zinc-500 uppercase tracking-[0.16em] font-medium">
+                Preview
+              </span>
 
               <button
+                type="button"
                 onClick={() => setIsPreviewCollapsed(true)}
-                title="Collapse Preview"
-                className="p-1 rounded-md text-zinc-500 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer text-xs flex items-center gap-1"
+                title="Collapse preview"
+                className="p-1 rounded-md text-zinc-500 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer text-[11px] flex items-center gap-1"
               >
-                <span>Collapse</span>
-                <ChevronsRight className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Collapse</span>
+                <ChevronsRight className="w-3.5 h-3.5" strokeWidth={1.6} />
               </button>
             </div>
 
-            {/* Preview Workspace */}
-            <div id="preview-panel" tabIndex={-1} className="flex-1 min-w-0 flex flex-col overflow-hidden min-h-0 outline-none bg-[#0e1017] bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:16px_16px]">
+            <div
+              id="preview-panel"
+              tabIndex={-1}
+              className="flex-1 min-w-0 flex flex-col overflow-hidden min-h-0 outline-none bg-[#0E1016] bg-[radial-gradient(rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:18px_18px]"
+            >
               <ResumePreview
                 onSelectSection={handleSelectSectionFromPreview}
                 onSelectHeader={handleSelectHeaderFromPreview}
@@ -1065,23 +1090,19 @@ function BuilderContent() {
           </div>
         )}
 
-        {/* ── DRAGGABLE DIVIDER 3: Preview <-> Wiser AI ─────────────────────── */}
+        {/* Hairline Resize Divider 3 */}
         {isWiserPanelOpen && !isPreviewCollapsed && (
           <div
             onMouseDown={startDragWiser}
             onDoubleClick={() => setWiserWidth(380)}
-            title="Drag to resize Wiser AI panel (Double-click to reset)"
-            className={`hidden lg:flex w-1.5 hover:w-2 bg-zinc-900 hover:bg-[#C88A58]/80 cursor-col-resize shrink-0 transition-all z-20 flex-col items-center justify-center gap-1 group ${
-              isDraggingWiser ? 'bg-[#C88A58] w-2' : ''
+            title="Drag to resize Wiser panel (double-click to reset)"
+            className={`hidden lg:block w-1 cursor-col-resize shrink-0 transition-colors z-20 hover:bg-[#C88A58]/70 ${
+              isDraggingWiser ? 'bg-[#C88A58]' : 'bg-transparent'
             }`}
-          >
-            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
-            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
-            <div className="w-1 h-1 rounded-full bg-zinc-600 group-hover:bg-white transition-colors" />
-          </div>
+          />
         )}
 
-        {/* ── 4. DOCKED WISER ANALYSIS PANEL (Smooth slide open/close) ─────── */}
+        {/* 4. DOCKED WISER AI PANEL */}
         <div
           style={{ width: isWiserPanelOpen ? `${wiserWidth}px` : '0px' }}
           aria-hidden={!isWiserPanelOpen}
@@ -1136,199 +1157,80 @@ function BuilderContent() {
         />
       )}
 
-      {/* ─── Save as Template Inline Modal ──────────────────────────────────── */}
-      {isSaveTemplateModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm"
-          onClick={(e) => { if (e.target === e.currentTarget) setIsSaveTemplateModalOpen(false); }}
-        >
-          <div className="bg-[#111420] border border-white/[0.07] rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4 flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <BookmarkPlus className="w-4 h-4 text-[#D49A6A]" />
-                <h2 className="text-sm font-semibold text-[#e2e8f0]">Save as Template</h2>
-              </div>
-              <button
-                onClick={() => setIsSaveTemplateModalOpen(false)}
-                className="p-1.5 rounded-lg text-zinc-500 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* Save as Template Modal (unified Modal shell) */}
+      <Modal
+        isOpen={isSaveTemplateModalOpen}
+        onClose={() => !isSavingTemplate && setIsSaveTemplateModalOpen(false)}
+        title="Save as template"
+        description="Preserve your current fonts, margins, and section styling."
+        size="sm"
+        hideCloseButton={isSavingTemplate}
+        closeOnBackdrop={!isSavingTemplate}
+      >
+        <div className="space-y-4">
+          <div>
+            <label className="block text-[10px] uppercase tracking-[0.14em] text-zinc-500 mb-1.5">
+              Template name
+            </label>
+            <input
+              type="text"
+              value={templateName}
+              onChange={(e) => setTemplateName(e.target.value)}
+              placeholder="e.g. Clean Engineering A4"
+              className="w-full bg-[#090A0F] border border-white/[0.10] focus:border-[#C88A58]/70 rounded-lg px-3 py-2 text-[13px] text-white placeholder:text-zinc-600 focus:outline-none transition-colors"
+              autoFocus
+            />
+          </div>
 
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-zinc-400 font-medium">Template Name</label>
-                <input
-                  type="text"
-                  value={templateName}
-                  onChange={(e) => setTemplateName(e.target.value)}
-                  placeholder="e.g. My Clean Resume"
-                  className="bg-[#090b13] border border-white/[0.07] focus:border-blue-500/40 rounded-xl px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-zinc-600 focus:outline-none transition-colors"
-                  autoFocus
-                />
-              </div>
+          <div>
+            <label className="block text-[10px] uppercase tracking-[0.14em] text-zinc-500 mb-1.5">
+              Description (optional)
+            </label>
+            <textarea
+              value={templateDescription}
+              onChange={(e) => setTemplateDescription(e.target.value)}
+              placeholder="Short note about this layout style"
+              rows={3}
+              className="w-full bg-[#090A0F] border border-white/[0.10] focus:border-[#C88A58]/70 rounded-lg px-3 py-2 text-[13px] text-white placeholder:text-zinc-600 focus:outline-none transition-colors resize-none"
+            />
+          </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-zinc-400 font-medium">Description <span className="text-zinc-600">(optional)</span></label>
-                <textarea
-                  value={templateDescription}
-                  onChange={(e) => setTemplateDescription(e.target.value)}
-                  placeholder="Brief description of this template style..."
-                  rows={3}
-                  className="bg-[#090b13] border border-white/[0.07] focus:border-blue-500/40 rounded-xl px-3 py-2 text-sm text-[#e2e8f0] placeholder:text-zinc-600 focus:outline-none transition-colors resize-none"
-                />
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 justify-end pt-1">
-              <button
-                onClick={() => setIsSaveTemplateModalOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs text-zinc-400 hover:text-white border border-white/[0.07] hover:border-white/20 transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleSaveTemplate}
-                disabled={isSavingTemplate || !templateName.trim()}
-                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#C88A58] hover:bg-[#B87A47] text-white transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-1.5"
-              >
-                {isSavingTemplate ? (
-                  <Loader2 className="w-3 h-3 animate-spin" />
-                ) : (
-                  <BookmarkPlus className="w-3 h-3" />
-                )}
-                Save Template
-              </button>
-            </div>
+          <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-white/[0.07]">
+            <button
+              type="button"
+              onClick={() => setIsSaveTemplateModalOpen(false)}
+              className={`${BUTTON_STYLES.ghost} px-3.5 py-2 text-[12px]`}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveTemplate}
+              disabled={isSavingTemplate || !templateName.trim()}
+              className={`${BUTTON_STYLES.primary} px-4 py-2 text-[12px] inline-flex items-center gap-1.5`}
+            >
+              {isSavingTemplate && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              <span>Save template</span>
+            </button>
           </div>
         </div>
-      )}
+      </Modal>
 
-      {/* Pricing & Upgrade Modal */}
-      
-      {/* Studio Subscription & Quotas Modal */}
-      {isSubscriptionModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="w-full max-w-lg bg-[#0E1018] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
-            <div className="px-5 py-4 border-b border-white/[0.08] bg-[#12141F] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-amber-500" />
-                <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
-                  Studio Subscription &amp; Quotas
-                </h3>
-              </div>
-              <button
-                onClick={() => setIsSubscriptionModalOpen(false)}
-                className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* In-House Feedback Modal (same structure as Dashboard & Settings) */}
+      <FeedbackModal
+        isOpen={isFeedbackModalOpen}
+        onClose={() => setIsFeedbackModalOpen(false)}
+        initialCategory="pilot_feedback"
+        contextMetadata={{ source: 'builder', resumeId }}
+      />
 
-            <div className="p-6 space-y-5 text-xs">
-              {/* Plan Tier Header */}
-              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/[0.08] flex items-center justify-between">
-                <div>
-                  <span className="text-[10px] font-mono text-amber-500 uppercase tracking-wider font-semibold">
-                    Current Plan
-                  </span>
-                  <div className="text-base font-bold text-white mt-0.5">
-                    {planStatus?.plan_name || 'Pagewise Free'}
-                  </div>
-                  <div className="text-[11px] text-zinc-400 mt-0.5">
-                    {planStatus?.expires_at
-                      ? `Active until ${new Date(planStatus.expires_at).toLocaleDateString()} (${Math.max(0, Math.ceil((new Date(planStatus.expires_at) - new Date()) / (1000 * 60 * 60 * 24)))} days remaining)`
-                      : 'Free standard tier · Monthly period refresh'}
-                  </div>
-                </div>
-                <button
-                  onClick={() => {
-                    setIsSubscriptionModalOpen(false);
-                    setIsPricingModalOpen(true);
-                  }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 transition-all shadow-lg shadow-amber-600/20 cursor-pointer shrink-0"
-                >
-                  Upgrade
-                </button>
-              </div>
-
-              {/* Resource Quotas Grid */}
-              <div className="space-y-2.5">
-                <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider font-semibold">
-                  Resource Usage &amp; Remaining
-                </span>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="p-3 rounded-xl bg-black/40 border border-white/[0.05] space-y-1">
-                    <span className="text-zinc-400 text-[11px]">PDF Exports</span>
-                    <div className="font-mono text-white font-bold text-sm">
-                      {planStatus?.remaining?.exports ?? 0} left
-                    </div>
-                    <div className="text-[10px] text-zinc-500 font-mono">
-                      {planStatus?.usage?.exports_used ?? 0} / {planStatus?.limits?.exports ?? 1} used
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-black/40 border border-white/[0.05] space-y-1">
-                    <span className="text-zinc-400 text-[11px]">Wiser Job Match</span>
-                    <div className="font-mono text-white font-bold text-sm">
-                      {planStatus?.remaining?.wiser_job_help ?? 0} left
-                    </div>
-                    <div className="text-[10px] text-zinc-500 font-mono">
-                      {planStatus?.usage?.wiser_job_help_used ?? 0} / {planStatus?.limits?.wiser_job_help ?? 1} used
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-black/40 border border-white/[0.05] space-y-1">
-                    <span className="text-zinc-400 text-[11px]">ATS Keyword Audits</span>
-                    <div className="font-mono text-white font-bold text-sm">
-                      {planStatus?.remaining?.wiser_ats ?? 0} left
-                    </div>
-                    <div className="text-[10px] text-zinc-500 font-mono">
-                      {planStatus?.usage?.wiser_ats_used ?? 0} / {planStatus?.limits?.wiser_ats ?? 1} used
-                    </div>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-black/40 border border-white/[0.05] space-y-1">
-                    <span className="text-zinc-400 text-[11px]">Active Resumes</span>
-                    <div className="font-mono text-white font-bold text-sm">
-                      {planStatus?.remaining?.resumes ?? 0} left
-                    </div>
-                    <div className="text-[10px] text-zinc-500 font-mono">
-                      {planStatus?.usage?.active_resumes ?? 0} / {planStatus?.limits?.resumes ?? 1} active
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Invoices and Bills Link */}
-              <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between">
-                <Link
-                  href="/settings"
-                  target="_blank"
-                  className="text-xs text-amber-400 hover:text-amber-300 font-medium flex items-center gap-1 transition-colors"
-                >
-                  <Receipt className="w-3.5 h-3.5" />
-                  <span>View All Invoices &amp; Bills in Account →</span>
-                </Link>
-                <button
-                  onClick={() => setIsSubscriptionModalOpen(false)}
-                  className="px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.08] text-zinc-300 hover:text-white transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* Unified Plan & Pricing Modal */}
       <PricingModal
         isOpen={isPricingModalOpen}
         onClose={() => setIsPricingModalOpen(false)}
         currentPlan={planStatus?.plan_type || 'free'}
         planStatus={planStatus}
+        onNavigateUsage={() => router.push('/dashboard?tab=metrics')}
         onPlanUpdated={(newPlan) => {
           setPlanStatus(newPlan);
           fetchPlan();
@@ -1343,14 +1245,14 @@ export default function ResumeBuilderPage() {
     <>
       <MobileBlocker />
       <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#090b13] text-zinc-100">
-          <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-        </div>
-      }
-    >
-      <BuilderContent />
-    </Suspense>
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-[#090A0F] text-zinc-500">
+            <Loader2 className="w-5 h-5 animate-spin" />
+          </div>
+        }
+      >
+        <BuilderContent />
+      </Suspense>
     </>
   );
 }

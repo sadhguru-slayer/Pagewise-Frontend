@@ -291,76 +291,79 @@ export default function TemplateModal({ isOpen, onClose }) {
         onClick={onClose}
       />
 
-      <div className="relative z-10 w-full max-w-6xl h-[92vh] max-h-[880px] bg-[#0c0e17] border border-white/15 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div className="relative z-10 w-full max-w-6xl h-[92vh] max-h-[880px] bg-[#0C0E14] border border-white/[0.09] rounded-xl shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-white/10 bg-[#0f121d] flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
-              <LayoutTemplate className="w-4 h-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-white tracking-tight">
-                  Resume Formats & Templates
-                </h2>
-              </div>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Choose an ATS-optimized industry format. You can apply it to your current resume or branch into a new copy.
-              </p>
-            </div>
+        <div className="px-6 py-4 border-b border-white/[0.07] bg-[#0C0E14] flex items-center justify-between shrink-0">
+          <div>
+            <h2 className="font-display text-[22px] font-normal text-white tracking-[-0.01em] leading-snug">
+              Templates &amp; formats
+            </h2>
+            <p className="text-[12px] text-zinc-400 mt-0.5">
+              Apply a calibrated A4 format to this resume or create a new copy.
+            </p>
           </div>
 
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="p-1.5 rounded-md text-zinc-500 hover:text-white hover:bg-white/[0.05] transition-colors cursor-pointer"
             title="Close"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" strokeWidth={1.6} />
           </button>
         </div>
 
-        {/* Tab Navigation */}
-        <div className="flex border-b border-white/10 bg-[#090b12] px-4 shrink-0">
+        {/* Underline Tab Navigation */}
+        <div className="flex items-center gap-6 border-b border-white/[0.07] bg-[#090A0F] px-6 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('standard')}
-            className={`py-3 px-4 text-xs font-mono uppercase tracking-wider flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+            className={`relative py-3 text-[12px] transition-colors cursor-pointer ${
               activeTab === 'standard'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/[0.04] font-bold'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                ? 'text-white font-medium'
+                : 'text-zinc-500 hover:text-zinc-200'
             }`}
           >
-            <LayoutTemplate className="w-3.5 h-3.5" />
-            <span>Industry Standards ({RESUME_TEMPLATES.length})</span>
+            <span>Library</span>
+            <span className="ml-1.5 font-mono text-[11px] text-zinc-600 tabular-nums">
+              {RESUME_TEMPLATES.length}
+            </span>
+            {activeTab === 'standard' && (
+              <span className="absolute inset-x-0 -bottom-px h-[1.5px] bg-[#C88A58]" />
+            )}
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('saved')}
-            className={`py-3 px-4 text-xs font-mono uppercase tracking-wider flex items-center gap-2 border-b-2 transition-all cursor-pointer ${
+            className={`relative py-3 text-[12px] transition-colors cursor-pointer ${
               activeTab === 'saved'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/[0.04] font-bold'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                ? 'text-white font-medium'
+                : 'text-zinc-500 hover:text-zinc-200'
             }`}
           >
-            <FolderOpen className="w-3.5 h-3.5" />
-            <span>My Saved Resumes & Formats ({savedResumes.length})</span>
+            <span>From your resumes</span>
+            <span className="ml-1.5 font-mono text-[11px] text-zinc-600 tabular-nums">
+              {savedResumes.length}
+            </span>
+            {activeTab === 'saved' && (
+              <span className="absolute inset-x-0 -bottom-px h-[1.5px] bg-[#C88A58]" />
+            )}
           </button>
         </div>
 
         {/* Main Body */}
         <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
           {/* Left Column: Template List */}
-          <div className="w-full lg:w-[420px] xl:w-[460px] border-b lg:border-b-0 lg:border-r border-white/10 bg-[#090b12] flex flex-col shrink-0">
+          <div className="w-full lg:w-[400px] xl:w-[430px] border-b lg:border-b-0 lg:border-r border-white/[0.07] bg-[#090A0F] flex flex-col shrink-0">
             {activeTab === 'standard' ? (
               <>
-                <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between text-xs font-mono text-zinc-400 uppercase tracking-wider">
-                  <span>Standard Styles</span>
-                  <span className="text-[11px] text-zinc-500">Select to preview</span>
+                <div className="px-5 py-2.5 border-b border-white/[0.06] flex items-center justify-between text-[10px] font-mono text-zinc-500 uppercase tracking-[0.14em]">
+                  <span>Standard styles</span>
+                  <span>Select to preview</span>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+                <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
                   {RESUME_TEMPLATES.map((tmpl) => {
                     const isSelected = selectedTemplateId === tmpl.id;
 
@@ -368,85 +371,67 @@ export default function TemplateModal({ isOpen, onClose }) {
                       <div
                         key={tmpl.id}
                         onClick={() => setSelectedTemplateId(tmpl.id)}
-                        className={`p-3.5 rounded-xl border transition-all cursor-pointer relative ${
+                        className={`relative px-5 py-4 transition-colors cursor-pointer ${
                           isSelected
-                            ? 'bg-blue-600/10 border-blue-500 shadow-lg shadow-blue-500/5'
-                            : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.06] hover:border-white/20'
+                            ? 'bg-white/[0.03]'
+                            : 'hover:bg-white/[0.02]'
                         }`}
                       >
+                        {isSelected && (
+                          <span className="absolute left-0 top-3 bottom-3 w-[2px] bg-[#C88A58]" />
+                        )}
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span
-                                className={`text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-md border ${tmpl.badgeColor}`}
-                              >
-                                {tmpl.tag}
-                              </span>
-                            </div>
-                            <h3 className="text-sm font-bold text-white mt-1.5 truncate">
+                            <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-zinc-500">
+                              {tmpl.tag}
+                            </p>
+                            <h3 className="font-display text-lg text-white mt-0.5 truncate">
                               {tmpl.name}
                             </h3>
-                            <p className="text-xs text-zinc-400 mt-0.5 font-medium line-clamp-1">
-                              {tmpl.category}
+                            <p className="text-[11px] text-zinc-500 mt-0.5 font-mono truncate">
+                              {tmpl.settings.bodyFont.split(',')[0]} · {tmpl.settings.sectionSpacing}pt · {tmpl.header.alignment}
                             </p>
                           </div>
 
                           {isSelected && (
-                            <div className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                              <Check className="w-3 h-3 stroke-[3]" />
-                            </div>
+                            <Check className="w-4 h-4 text-[#C88A58] shrink-0 mt-1" strokeWidth={2} />
                           )}
                         </div>
 
-                        <p className="text-[11px] text-zinc-400 mt-2 line-clamp-2 leading-relaxed">
+                        <p className="text-[12px] text-zinc-400 mt-2 line-clamp-2 leading-relaxed">
                           {tmpl.description}
                         </p>
-
-                        <div className="flex flex-wrap items-center gap-2 mt-3 pt-2.5 border-t border-white/10 text-[10px] font-mono text-zinc-400">
-                          <span className="bg-white/5 px-2 py-0.5 rounded">
-                            Font: {tmpl.settings.bodyFont.split(',')[0]}
-                          </span>
-                          <span className="bg-white/5 px-2 py-0.5 rounded">
-                            Gap: {tmpl.settings.sectionSpacing}pt
-                          </span>
-                          <span className="bg-white/5 px-2 py-0.5 rounded">
-                            Align: {tmpl.header.alignment}
-                          </span>
-                        </div>
                       </div>
                     );
                   })}
                 </div>
 
-                {/* ── Bottom Action Controls: 2 Options ── */}
-                <div className="p-3.5 border-t border-white/10 bg-[#0c0e17] flex flex-col sm:flex-row items-center gap-2 shrink-0">
+                {/* Bottom Action Controls */}
+                <div className="p-4 border-t border-white/[0.07] bg-[#0C0E14] flex flex-col sm:flex-row items-center gap-2 shrink-0">
                   <button
                     type="button"
                     disabled={isBranching}
                     onClick={() => handleApplyTemplate(currentTemplate)}
-                    className="w-full sm:flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-xs tracking-normal flex items-center justify-center gap-1.5 transition-all shadow-md shadow-blue-600/20 disabled:opacity-50 cursor-pointer"
-                    title="Apply this template's formatting, fonts, and margins directly to your active resume"
+                    className="w-full sm:flex-1 py-2 px-3 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-[12px] flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45 cursor-pointer"
                   >
-                    <Palette className="w-3.5 h-3.5" />
-                    <span>Apply to Current</span>
+                    <span>Apply to current</span>
                   </button>
 
                   <button
                     type="button"
                     disabled={isBranching}
                     onClick={() => handleCreateNewBranch(currentTemplate)}
-                    className="w-full sm:flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-normal flex items-center justify-center gap-1.5 transition-all shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer"
-                    title="Branch this format into a new resume copy, keeping your current resume unchanged"
+                    className="w-full sm:flex-1 py-2 px-3 rounded-lg bg-transparent hover:bg-white/[0.05] text-zinc-200 border border-white/[0.10] font-medium text-[12px] flex items-center justify-center gap-1.5 transition-colors disabled:opacity-45 cursor-pointer"
                   >
                     {isBranching ? (
                       <>
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>Branching...</span>
+                        <span>Creating…</span>
                       </>
                     ) : (
                       <>
-                        <GitBranch className="w-3.5 h-3.5" />
-                        <span>Create New Branch</span>
+                        <GitBranch className="w-3.5 h-3.5" strokeWidth={1.6} />
+                        <span>Create copy</span>
                       </>
                     )}
                   </button>
@@ -454,19 +439,18 @@ export default function TemplateModal({ isOpen, onClose }) {
               </>
             ) : (
               <>
-                <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between text-xs font-mono text-zinc-400 uppercase tracking-wider">
-                  <span>Previously Created Formats</span>
-                  <span className="text-[11px] text-zinc-500">{savedResumes.length} saved</span>
+                <div className="px-5 py-2.5 border-b border-white/[0.06] flex items-center justify-between text-[10px] font-mono text-zinc-500 uppercase tracking-[0.14em]">
+                  <span>Saved formats</span>
+                  <span>{savedResumes.length} total</span>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
+                <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
                   {savedResumes.length === 0 ? (
-                    <div className="p-6 text-center text-xs text-zinc-400 space-y-3">
-                      <FolderOpen className="w-8 h-8 text-zinc-600 mx-auto" />
-                      <p className="font-medium text-zinc-300">No saved resumes yet</p>
-                      <p className="text-[11px] text-zinc-500 leading-relaxed">
-                        Whenever you save a resume, its layout, fonts, margins, and styling will
-                        appear here as a custom format you can reuse anytime.
+                    <div className="p-8 text-center text-[12px] text-zinc-500 space-y-2">
+                      <FolderOpen className="w-5 h-5 text-zinc-600 mx-auto" strokeWidth={1.5} />
+                      <p className="text-zinc-300 font-medium">No saved resumes yet</p>
+                      <p className="text-[11px] leading-relaxed">
+                        Saved resumes appear here so you can reuse their layout anytime.
                       </p>
                     </div>
                   ) : (
@@ -480,38 +464,29 @@ export default function TemplateModal({ isOpen, onClose }) {
                         <div
                           key={r.id}
                           onClick={() => setSelectedSavedResumeId(r.id)}
-                          className={`p-3.5 rounded-xl border transition-all cursor-pointer relative ${
-                            isSelected
-                              ? 'bg-blue-600/10 border-blue-500 shadow-lg shadow-blue-500/5'
-                              : 'bg-white/[0.03] border-white/10 hover:bg-white/[0.06] hover:border-white/20'
+                          className={`relative px-5 py-4 transition-colors cursor-pointer ${
+                            isSelected ? 'bg-white/[0.03]' : 'hover:bg-white/[0.02]'
                           }`}
                         >
+                          {isSelected && (
+                            <span className="absolute left-0 top-3 bottom-3 w-[2px] bg-[#C88A58]" />
+                          )}
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex-1 min-w-0">
-                              <h3 className="text-sm font-bold text-white truncate">
+                              <h3 className="text-[14px] font-medium text-white truncate">
                                 {r.name || 'Untitled Resume'}
                               </h3>
-                              <div className="flex items-center gap-2 text-[11px] text-zinc-400 mt-1 font-mono">
-                                <span className="flex items-center gap-1">
-                                  <Calendar className="w-3 h-3 text-zinc-500" />
-                                  {formatRelativeTime(r.updatedAt || r.createdAt)}
-                                </span>
-                                <span>·</span>
-                                <span>{r.sectionsJson?.length || 0} sections</span>
-                              </div>
+                              <p className="text-[11px] text-zinc-500 mt-1 font-mono tabular-nums">
+                                {formatRelativeTime(r.updatedAt || r.createdAt)} · {r.sectionsJson?.length || 0} sections
+                              </p>
+                              <p className="text-[11px] text-zinc-500 mt-0.5 font-mono">
+                                {rFont} · {rSpacing}pt · {rAlign}
+                              </p>
                             </div>
 
                             {isSelected && (
-                              <div className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-                                <Check className="w-3 h-3 stroke-[3]" />
-                              </div>
+                              <Check className="w-4 h-4 text-[#C88A58] shrink-0 mt-1" strokeWidth={2} />
                             )}
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2 mt-3 pt-2.5 border-t border-white/10 text-[10px] font-mono text-zinc-400">
-                            <span className="bg-white/5 px-2 py-0.5 rounded">Font: {rFont}</span>
-                            <span className="bg-white/5 px-2 py-0.5 rounded">Gap: {rSpacing}pt</span>
-                            <span className="bg-white/5 px-2 py-0.5 rounded">Align: {rAlign}</span>
                           </div>
                         </div>
                       );
@@ -520,38 +495,32 @@ export default function TemplateModal({ isOpen, onClose }) {
                 </div>
 
                 {selectedSavedResume && (
-                  <div className="p-3.5 border-t border-white/10 bg-[#0c0e17] flex flex-col sm:flex-row items-center gap-2 shrink-0">
+                  <div className="p-4 border-t border-white/[0.07] bg-[#0C0E14] flex flex-col sm:flex-row items-center gap-2 shrink-0">
                     <button
                       type="button"
                       disabled={isBranching}
                       onClick={() => handleApplySavedFormat(selectedSavedResume)}
-                      className="w-full flex-1 py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs tracking-normal flex items-center justify-center gap-1.5 transition-all shadow-md shadow-blue-600/20 disabled:opacity-50 cursor-pointer"
-                      title="Apply format & styling of this resume to current content"
+                      className="w-full flex-1 py-2 px-3 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 font-medium text-[12px] transition-colors disabled:opacity-45 cursor-pointer"
                     >
-                      <Palette className="w-3.5 h-3.5" />
-                      <span>Apply Format</span>
+                      Apply format
                     </button>
 
                     <button
                       type="button"
                       disabled={isBranching}
                       onClick={() => handleBranchFromSavedFormat(selectedSavedResume)}
-                      className="w-full flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs tracking-normal flex items-center justify-center gap-1.5 transition-all shadow-md shadow-emerald-600/20 disabled:opacity-50 cursor-pointer"
-                      title="Branch current content with this saved resume format"
+                      className="w-full flex-1 py-2 px-3 rounded-lg bg-transparent hover:bg-white/[0.05] text-zinc-200 border border-white/[0.10] font-medium text-[12px] transition-colors disabled:opacity-45 cursor-pointer"
                     >
-                      <GitBranch className="w-3.5 h-3.5" />
-                      <span>Create Branch</span>
+                      Create copy
                     </button>
 
                     <button
                       type="button"
                       disabled={isBranching}
                       onClick={() => handleOpenSavedResume(selectedSavedResume)}
-                      className="w-full flex-1 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs tracking-normal flex items-center justify-center gap-1.5 transition-all border border-white/15 disabled:opacity-50 cursor-pointer"
-                      title="Open this saved resume"
+                      className="w-full sm:w-auto py-2 px-3 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.05] text-[12px] transition-colors disabled:opacity-45 cursor-pointer"
                     >
-                      <ArrowRight className="w-3.5 h-3.5" />
-                      <span>Open</span>
+                      Open
                     </button>
                   </div>
                 )}
@@ -559,19 +528,18 @@ export default function TemplateModal({ isOpen, onClose }) {
             )}
           </div>
 
-          {/* Right Column: Interactive Live Preview with Quick Actions */}
-          <div className="flex-1 flex flex-col bg-[#05060a] overflow-hidden">
-            <div className="px-5 py-2.5 border-b border-white/10 bg-[#0a0c14] flex items-center justify-between text-xs text-zinc-400 shrink-0 gap-3">
+          {/* Right Column: Interactive Live Preview */}
+          <div className="flex-1 flex flex-col bg-[#0E1016] overflow-hidden">
+            <div className="px-5 py-2.5 border-b border-white/[0.07] bg-[#0B0D12] flex items-center justify-between text-[12px] text-zinc-400 shrink-0 gap-3">
               <div className="flex items-center gap-2 min-w-0">
-                <Eye className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                <span className="font-mono text-white font-semibold truncate">
+                <Eye className="w-3.5 h-3.5 text-zinc-500 shrink-0" strokeWidth={1.6} />
+                <span className="text-zinc-200 font-medium truncate">
                   {activeTab === 'standard'
-                    ? `Live Preview: ${currentTemplate.name}`
-                    : `Saved Resume: ${selectedSavedResume?.name || 'Preview'}`}
+                    ? currentTemplate.name
+                    : selectedSavedResume?.name || 'Preview'}
                 </span>
               </div>
 
-              {/* Quick Action Buttons in Preview Header */}
               <div className="flex items-center gap-2 shrink-0">
                 {activeTab === 'standard' ? (
                   <>
@@ -579,24 +547,17 @@ export default function TemplateModal({ isOpen, onClose }) {
                       type="button"
                       disabled={isBranching}
                       onClick={() => handleApplyTemplate(currentTemplate)}
-                      className="px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-                      title="Apply format to current resume"
+                      className="px-2.5 py-1 rounded-md bg-white hover:bg-zinc-200 text-zinc-950 text-[11px] font-medium transition-colors cursor-pointer"
                     >
-                      <Palette className="w-3 h-3" />
-                      <span className="hidden sm:inline">Apply Format</span>
-                      <span className="sm:hidden">Apply</span>
+                      Apply
                     </button>
-
                     <button
                       type="button"
                       disabled={isBranching}
                       onClick={() => handleCreateNewBranch(currentTemplate)}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-                      title="Create new resume branch"
+                      className="px-2.5 py-1 rounded-md text-zinc-300 hover:text-white border border-white/[0.10] hover:bg-white/[0.05] text-[11px] transition-colors cursor-pointer"
                     >
-                      <GitBranch className="w-3 h-3" />
-                      <span className="hidden sm:inline">Create Branch</span>
-                      <span className="sm:hidden">Branch</span>
+                      Create copy
                     </button>
                   </>
                 ) : selectedSavedResume ? (
@@ -605,20 +566,17 @@ export default function TemplateModal({ isOpen, onClose }) {
                       type="button"
                       disabled={isBranching}
                       onClick={() => handleApplySavedFormat(selectedSavedResume)}
-                      className="px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded-md bg-white hover:bg-zinc-200 text-zinc-950 text-[11px] font-medium transition-colors cursor-pointer"
                     >
-                      <Palette className="w-3 h-3" />
-                      <span className="hidden sm:inline">Apply Format</span>
+                      Apply
                     </button>
-
                     <button
                       type="button"
                       disabled={isBranching}
                       onClick={() => handleBranchFromSavedFormat(selectedSavedResume)}
-                      className="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-400 border border-emerald-500/30 text-[11px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-2.5 py-1 rounded-md text-zinc-300 hover:text-white border border-white/[0.10] hover:bg-white/[0.05] text-[11px] transition-colors cursor-pointer"
                     >
-                      <GitBranch className="w-3 h-3" />
-                      <span className="hidden sm:inline">Create Branch</span>
+                      Create copy
                     </button>
                   </>
                 ) : null}
@@ -626,7 +584,7 @@ export default function TemplateModal({ isOpen, onClose }) {
             </div>
 
             {/* Preview Sheet on Dark Studio Canvas */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center items-start bg-[#0e111a]">
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 flex justify-center items-start bg-[#0E1016]">
               <link
                 rel="stylesheet"
                 href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700;800&family=Lato:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap"

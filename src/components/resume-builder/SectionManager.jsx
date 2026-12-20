@@ -65,20 +65,19 @@ export default function SectionManager() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between shrink-0">
-        <div>
-          <h2 className="text-sm font-semibold text-white">Sections</h2>
-          <p className="text-[11px] text-zinc-400">Click a section to edit its content</p>
-        </div>
-        <span className="text-xs text-zinc-500 font-mono tabular-nums">
+    <div className="flex flex-col">
+      <div className="px-3.5 py-2.5 flex items-center justify-between shrink-0">
+        <span className="text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-medium">
+          Sections
+        </span>
+        <span className="text-[11px] text-zinc-600 font-mono tabular-nums">
           {sections.length}
         </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto py-2 space-y-1 px-2">
+      <div className="px-2 pb-2 space-y-0.5">
         {sortedSections.length === 0 ? (
-          <p className="text-xs text-zinc-600 text-center mt-6 px-4">
+          <p className="text-[12px] text-zinc-500 text-center py-4 px-3">
             No sections yet. Add one below.
           </p>
         ) : (
@@ -107,14 +106,14 @@ export default function SectionManager() {
         )}
       </div>
 
-      <div className="px-3 py-3 border-t border-white/[0.07] shrink-0">
+      <div className="px-3 pb-3 pt-1 shrink-0">
         <button
           type="button"
           onClick={() => setIsAddModalOpen(true)}
-          className="w-full h-8 px-3 rounded-lg bg-[#C88A58]/15 hover:bg-[#C88A58]/25 text-[#D49A6A] border border-[#C88A58]/30 font-medium text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          className="w-full h-8 px-3 rounded-lg bg-transparent hover:bg-white/[0.04] text-zinc-300 hover:text-white border border-white/[0.10] font-medium text-[12px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Add Section</span>
+          <Plus className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
+          <span>Add section</span>
         </button>
       </div>
 

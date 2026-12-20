@@ -57,16 +57,19 @@ export const BRAND_CONFIG = {
 export const BUTTON_STYLES = {
   // Primary CTA: High-contrast crisp white with deep dark text
   primary:
-    'bg-white text-zinc-950 hover:bg-zinc-100 font-semibold shadow-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
-  // Accent CTA: Studio warm copper-amber with white text
+    'bg-white text-zinc-950 hover:bg-zinc-200 font-medium rounded-lg transition-colors active:scale-[0.99] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+  // Accent CTA: Studio warm copper (used sparingly)
   accent:
-    'bg-[#C88A58] hover:bg-[#B87A47] text-white font-semibold shadow-sm transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
-  // Secondary: Subtle translucent glass card with light text and subtle border
+    'bg-[#C88A58] hover:bg-[#B87A47] text-[#090A0F] font-semibold rounded-lg transition-colors active:scale-[0.99] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed',
+  // Secondary: Quiet hairline button
   secondary:
-    'bg-white/[0.05] hover:bg-white/[0.09] text-zinc-200 hover:text-white border border-white/[0.08] transition-all cursor-pointer disabled:opacity-50',
+    'bg-transparent hover:bg-white/[0.04] text-zinc-200 hover:text-white border border-white/[0.10] rounded-lg transition-colors cursor-pointer disabled:opacity-45',
   // Ghost: Text-only with subtle hover background
   ghost:
-    'text-zinc-400 hover:text-white hover:bg-white/[0.04] transition-colors cursor-pointer',
+    'text-zinc-400 hover:text-white hover:bg-white/[0.04] rounded-lg transition-colors cursor-pointer disabled:opacity-45',
+  // Danger text: Restrained destructive affordance
+  dangerText:
+    'text-rose-400/90 hover:text-rose-300 hover:bg-rose-500/[0.08] rounded-lg transition-colors cursor-pointer disabled:opacity-45',
 };
 
 /**
@@ -101,7 +104,7 @@ export function BrandLogo({ size = 28, className = '', showDot = false, alt = 'P
 export function BrandLockup({
   size = 28,
   showTagline = false,
-  showBadge = true,
+  showBadge = false,
   badgeText = null,
   className = '',
 }) {

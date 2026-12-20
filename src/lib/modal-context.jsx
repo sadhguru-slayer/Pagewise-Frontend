@@ -204,20 +204,12 @@ export function ModalProvider({ children }) {
     cleanup();
   };
 
-  // Button styles based on variant
+  // Button styles based on variant (PageWise monochrome + semantic danger only)
   const getConfirmButtonClass = (variant) => {
-    switch (variant) {
-      case 'danger':
-        return 'bg-rose-600 hover:bg-rose-500 text-white';
-      case 'warning':
-        return 'bg-amber-600 hover:bg-amber-500 text-white';
-      case 'success':
-        return 'bg-emerald-600 hover:bg-emerald-500 text-white';
-      case 'info':
-        return 'bg-blue-600 hover:bg-blue-500 text-white';
-      default:
-        return 'bg-amber-600 hover:bg-amber-500 text-white';
+    if (variant === 'danger') {
+      return 'bg-rose-500/90 hover:bg-rose-500 text-white';
     }
+    return 'bg-white hover:bg-zinc-200 text-zinc-950';
   };
 
   return (
@@ -253,7 +245,7 @@ export function ModalProvider({ children }) {
                   type="button"
                   onClick={handleCancelAction}
                   disabled={isLoading}
-                  className="px-3.5 py-2 text-xs text-[#7E869B] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-2 text-[12px] text-zinc-400 hover:text-white transition-colors cursor-pointer disabled:opacity-45"
                 >
                   {modalState.cancelText || 'Cancel'}
                 </button>
@@ -261,7 +253,7 @@ export function ModalProvider({ children }) {
                   type="button"
                   onClick={handleConfirmAction}
                   disabled={isLoading}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50 ${getConfirmButtonClass(
+                  className={`px-4 py-2 rounded-lg text-[12px] font-medium transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-45 ${getConfirmButtonClass(
                     modalState.variant
                   )}`}
                 >
@@ -276,7 +268,7 @@ export function ModalProvider({ children }) {
                   if (resolverRef.current) resolverRef.current(true);
                   cleanup();
                 }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer ${getConfirmButtonClass(
+                className={`px-4 py-2 rounded-lg text-[12px] font-medium transition-colors cursor-pointer ${getConfirmButtonClass(
                   modalState.variant
                 )}`}
               >
@@ -287,14 +279,14 @@ export function ModalProvider({ children }) {
                 <button
                   type="button"
                   onClick={handleCancelAction}
-                  className="px-3.5 py-2 text-xs text-[#7E869B] hover:text-white transition-colors cursor-pointer"
+                  className="px-3.5 py-2 text-[12px] text-zinc-400 hover:text-white transition-colors cursor-pointer"
                 >
                   {modalState.cancelText || 'Cancel'}
                 </button>
                 <button
                   type="button"
                   onClick={handlePromptSubmit}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md cursor-pointer ${getConfirmButtonClass(
+                  className={`px-4 py-2 rounded-lg text-[12px] font-medium transition-colors cursor-pointer ${getConfirmButtonClass(
                     modalState.variant
                   )}`}
                 >
@@ -308,7 +300,7 @@ export function ModalProvider({ children }) {
         >
           {/* Confirm & Alert Body */}
           {(modalState.type === 'confirm' || modalState.type === 'alert') && (
-            <div className="text-xs text-[#9DA4B7] leading-relaxed">
+            <div className="text-[13px] text-zinc-400 leading-relaxed">
               {modalState.message}
             </div>
           )}
@@ -317,7 +309,7 @@ export function ModalProvider({ children }) {
           {modalState.type === 'prompt' && (
             <form onSubmit={handlePromptSubmit} className="space-y-3">
               {modalState.message && (
-                <p className="text-xs text-[#9DA4B7] leading-relaxed">{modalState.message}</p>
+                <p className="text-[13px] text-zinc-400 leading-relaxed">{modalState.message}</p>
               )}
               <div className="flex items-center">
                 <input
@@ -329,12 +321,12 @@ export function ModalProvider({ children }) {
                   }}
                   placeholder={modalState.placeholder}
                   autoFocus
-                  className={`flex-1 px-3 py-2 text-xs text-white bg-black/40 border rounded-xl focus:border-amber-500 focus:outline-none transition-colors ${
+                  className={`flex-1 px-3 py-2 text-[13px] text-white bg-[#090A0F] border rounded-lg focus:border-[#C88A58]/70 focus:outline-none transition-colors ${
                     modalState.suffix ? 'rounded-r-none' : ''
-                  } ${promptError ? 'border-rose-500' : 'border-white/[0.08]'}`}
+                  } ${promptError ? 'border-rose-500' : 'border-white/[0.10]'}`}
                 />
                 {modalState.suffix && (
-                  <span className="px-3 py-2 rounded-r-xl text-xs font-mono bg-white/[0.05] border border-l-0 border-white/[0.08] text-[#7E869B]">
+                  <span className="px-3 py-2 rounded-r-lg text-[12px] font-mono bg-white/[0.04] border border-l-0 border-white/[0.10] text-zinc-400">
                     {modalState.suffix}
                   </span>
                 )}

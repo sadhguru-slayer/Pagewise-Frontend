@@ -73,11 +73,9 @@ export default function LandingPage() {
               (t.duration_days ? `for ${t.duration_days} days` : 'forever'),
             badge: t.badge || '',
             badgeColor:
-              t.tier_key === 'pilot'
-                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                : t.tier_key === 'pro_monthly'
-                ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
-                : 'bg-white/[0.04] text-zinc-400 border-white/[0.08]',
+              t.tier_key === 'pilot' || t.tier_key === 'pro_monthly'
+                ? 'bg-[#C88A58]/10 text-[#D49A6A] border-[#C88A58]/25'
+                : 'bg-white/[0.03] text-zinc-400 border-white/[0.08]',
             popular: t.tier_key === 'pilot' || t.tier_key === 'pro_monthly',
             buttonText: t.tier_key === 'pilot' ? 'Claim Pilot Access' : 'Get Started',
             features: t.features || [],

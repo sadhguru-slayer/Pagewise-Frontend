@@ -6,10 +6,30 @@ import SiteHeader from '@/components/layout/SiteHeader';
 import SiteFooter from '@/components/layout/SiteFooter';
 import { DEFAULT_PLANS } from '@/lib/plans';
 import { paymentsApi } from '@/lib/api';
-import { Check, Shield, ArrowRight, HelpCircle, BadgeCheck } from 'lucide-react';
+import { Check, ArrowRight, ChevronDown } from 'lucide-react';
+
+const FAQS = [
+  {
+    q: 'Is vector PDF, PNG, and HTML export really free?',
+    a: 'Yes. You can draft your complete resume, format it with our calibrated templates, and export high-resolution vector A4 PDFs, 2x Retina PNGs, and HTML files without entering credit card details or encountering watermarks.',
+  },
+  {
+    q: 'What is the Wiser Day Pass?',
+    a: 'The Day Pass (₹49 for 24 hours) is designed for candidates with an immediate application deadline who need quick ATS evaluations and a few tailored exports without committing to an ongoing subscription.',
+  },
+  {
+    q: 'Can I cancel or change my plan anytime?',
+    a: 'Yes. All subscriptions can be managed from your account settings with instant effect. There are no lock-in contracts or cancellation penalties.',
+  },
+  {
+    q: 'Will you ever hold my resume hostage?',
+    a: 'Never. Your data remains yours. Even if your subscription lapses, all previously created resumes remain safely saved in your account and can be viewed or exported under the Free tier.',
+  },
+];
 
 export default function PricingPage() {
   const [plans, setPlans] = useState(DEFAULT_PLANS);
+  const [openFaqIdx, setOpenFaqIdx] = useState(null);
 
   useEffect(() => {
     paymentsApi
@@ -21,16 +41,17 @@ export default function PricingPage() {
             name: t.name,
             tagline: t.tagline || '',
             price: t.discount_price_inr === 0 ? '₹0' : `₹${t.discount_price_inr}`,
-            period: t.billing_period_text || (t.duration_days ? `for ${t.duration_days} days` : 'forever'),
+            period:
+              t.billing_period_text ||
+              (t.duration_days ? `for ${t.duration_days} days` : 'forever'),
             badge: t.badge || '',
-            badgeColor:
-              t.tier_key === 'pro_monthly'
-                ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30'
-                : t.tier_key === 'day_pass'
-                ? 'bg-[#C88A58]/10 text-[#D49A6A] border-[#C88A58]/25'
-                : 'bg-white/[0.04] text-[#8E94A5] border-white/[0.08]',
             popular: t.tier_key === 'pro_monthly',
-            buttonText: t.tier_key === 'pro_monthly' ? 'Upgrade to Pro' : t.tier_key === 'day_pass' ? 'Get 24h Day Pass' : 'Current Free Tier',
+            buttonText:
+              t.tier_key === 'pro_monthly'
+                ? 'Upgrade to Pro'
+                : t.tier_key === 'day_pass'
+                ? 'Get 24h Day Pass'
+                : 'Start Free',
             features: t.features || [],
           }));
           setPlans(formatted);
@@ -41,105 +62,86 @@ export default function PricingPage() {
       });
   }, []);
 
-  const faqs = [
-    {
-      q: 'Is vector PDF, PNG, and HTML export really free?',
-      a: 'Yes. You can draft your complete resume, format it with our calibrated templates, and export high-resolution vector A4 PDFs, 2x Retina PNGs, and HTML files without entering credit card details or encountering watermarks.',
-    },
-    {
-      q: 'What is the Wiser Day Pass?',
-      a: 'The Day Pass (₹49 for 24 hours) is designed for candidates with an immediate application deadline who need quick ATS evaluations and a few tailored exports without committing to an ongoing subscription.',
-    },
-    {
-      q: 'Can I cancel or change my plan anytime?',
-      a: 'Yes. All subscriptions can be managed from your account dashboard with instant effect. There are no lock-in contracts or cancellation penalties.',
-    },
-    {
-      q: 'Will you ever hold my resume hostage?',
-      a: 'Never. Your data remains yours. Even if your subscription lapses, all previously created resumes remain safely saved in your account and can be viewed or exported under the Free tier.',
-    },
-  ];
-
   return (
-    <div className="min-h-screen bg-[#090a0f] text-[#EDEDF2] flex flex-col font-sans selection:bg-[#C88A58]/30 selection:text-[#F3D5B5]">
+    <div className="min-h-screen bg-[#090A0F] text-[#EDEDF2] flex flex-col font-sans selection:bg-[#C88A58]/25 selection:text-[#F3D5B5]">
       <SiteHeader activePage="pricing" />
 
       {/* Hero */}
-      <section className="pt-20 pb-16 px-4 sm:px-6 text-center max-w-4xl mx-auto">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C88A58]/10 border border-[#C88A58]/25 text-[#D49A6A] text-xs font-mono mb-4">
-          <BadgeCheck className="w-3.5 h-3.5" /> Fair &amp; Transparent
-        </div>
-        <h1 className="text-4xl sm:text-6xl font-extrabold text-white tracking-tight leading-[1.12]">
-          Simple, honest pricing.{' '}
-          <span className="text-zinc-400 font-normal block sm:inline">
-            Zero checkout traps.
-          </span>
+      <section className="pt-20 pb-16 px-5 sm:px-6 text-center max-w-3xl mx-auto">
+        <p className="text-[11px] uppercase tracking-[0.18em] text-zinc-500">Pricing</p>
+        <h1 className="mt-4 font-display text-4xl sm:text-6xl font-normal text-white tracking-[-0.02em] leading-[1.08]">
+          Simple, honest pricing. Zero checkout traps.
         </h1>
-        <p className="mt-5 text-base text-zinc-400 max-w-xl mx-auto leading-relaxed">
-          No surprise paywalls when clicking download. Start free forever or unlock advanced Wiser ATS evaluations and multi-resume career branching.
+        <p className="mt-5 text-[15px] text-zinc-400 max-w-xl mx-auto leading-relaxed">
+          No surprise paywalls when clicking download. Start free forever or unlock more workspaces, exports, and Wiser ATS evaluations.
         </p>
       </section>
 
-      {/* Pricing Cards */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 pb-20 w-full">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+      {/* Pricing Columns */}
+      <section className="max-w-5xl mx-auto px-5 sm:px-6 pb-20 w-full">
+        <div
+          className={`grid gap-6 items-stretch ${
+            plans.length === 1
+              ? 'max-w-md mx-auto grid-cols-1'
+              : plans.length === 2
+              ? 'max-w-3xl mx-auto grid-cols-1 md:grid-cols-2'
+              : 'grid-cols-1 md:grid-cols-3'
+          }`}
+        >
           {plans.map((plan) => {
-            const isPro = plan.id === 'pro_monthly';
+            const isHighlighted = plan.popular || plan.id === 'pilot';
 
             return (
               <div
                 key={plan.id}
-                className={`rounded-2xl p-6 flex flex-col justify-between transition-all relative ${
-                  isPro
-                    ? 'bg-[#0f111a] border-2 border-indigo-500/40 shadow-xl shadow-indigo-500/5'
-                    : 'bg-[#0d0f17] border border-white/[0.06] hover:border-white/[0.12]'
+                className={`rounded-xl p-6 flex flex-col justify-between border transition-colors ${
+                  isHighlighted
+                    ? 'bg-[#0E1016] border-[#C88A58]/45'
+                    : 'bg-[#0C0E14] border-white/[0.08] hover:border-white/[0.15]'
                 }`}
               >
-                {/* Badge */}
-                {plan.badge && (
-                  <div className="absolute -top-3 left-6">
-                    <span
-                      className={`text-[11px] font-mono font-medium px-2.5 py-0.5 rounded-full border ${plan.badgeColor}`}
-                    >
-                      {plan.badge}
-                    </span>
-                  </div>
-                )}
-
                 <div>
-                  <div className="mt-1">
-                    <h2 className="text-lg font-bold text-white tracking-tight">{plan.name}</h2>
-                    <p className="text-xs text-zinc-400 mt-1 min-h-[32px] leading-relaxed">
-                      {plan.tagline}
-                    </p>
+                  <div className="flex items-center justify-between gap-2 min-h-[20px]">
+                    <h2 className="text-[15px] font-medium text-white">{plan.name}</h2>
+                    {plan.badge && (
+                      <span
+                        className={`text-[10px] uppercase tracking-[0.12em] font-mono ${
+                          isHighlighted ? 'text-[#D49A6A]' : 'text-zinc-500'
+                        }`}
+                      >
+                        {plan.badge}
+                      </span>
+                    )}
                   </div>
 
-                  <div className="mt-4 pt-4 border-t border-white/[0.06] flex items-baseline gap-1.5">
-                    <span className="text-3xl font-extrabold text-white tracking-tight">
+                  <p className="text-[12px] text-zinc-400 mt-1.5 min-h-[34px] leading-relaxed">
+                    {plan.tagline}
+                  </p>
+
+                  <div className="mt-5 flex items-baseline gap-1.5">
+                    <span className="font-display text-4xl text-white tracking-tight tabular-nums">
                       {plan.price}
                     </span>
-                    <span className="text-xs text-zinc-400 font-mono">
-                      {plan.period}
-                    </span>
+                    <span className="text-[11px] text-zinc-500 font-mono">{plan.period}</span>
                   </div>
 
-                  <ul className="mt-6 space-y-2.5 text-xs text-zinc-300">
+                  <ul className="mt-6 pt-5 border-t border-white/[0.07] space-y-2.5 text-[12px] text-zinc-300">
                     {plan.features.map((feat, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <Check className="w-4 h-4 text-[#C88A58] shrink-0 mt-0.5" />
-                        <span className="leading-relaxed">{feat}</span>
+                        <Check className="w-3.5 h-3.5 text-[#C88A58] shrink-0 mt-0.5" strokeWidth={2} />
+                        <span className="leading-snug">{feat}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="mt-8 pt-6 border-t border-white/[0.06]">
+                <div className="mt-8">
                   <Link
                     href="/register"
-                    className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all ${
-                      isPro
-                        ? 'bg-gradient-to-r from-[#D49A6A] to-[#C88A58] text-[#090A0F] hover:brightness-110 shadow-lg shadow-[#C88A58]/20'
-                        : 'bg-white/[0.05] hover:bg-white/[0.08] text-white border border-white/[0.08]'
+                    className={`w-full py-2.5 px-4 rounded-lg text-[12px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors ${
+                      isHighlighted
+                        ? 'bg-white text-zinc-950 hover:bg-zinc-200'
+                        : 'bg-transparent hover:bg-white/[0.05] text-zinc-200 border border-white/[0.10]'
                     }`}
                   >
                     <span>{plan.buttonText}</span>
@@ -150,50 +152,62 @@ export default function PricingPage() {
             );
           })}
         </div>
-      </section>
 
-      {/* Guarantee */}
-      <section className="max-w-4xl mx-auto px-4 sm:px-6 pb-16 w-full text-center">
-        <div className="p-6 rounded-2xl border border-white/[0.06] bg-[#0c0e15] flex flex-col sm:flex-row items-center justify-between gap-4 text-left">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
-              <Shield className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-white">The PageWise No-Watermark Pledge</h3>
-              <p className="text-xs text-zinc-400 mt-0.5">
-                Every exported resume is 100% unbranded, clean, and ready for recruiters. We will never slap promotional branding on your career documents.
-              </p>
-            </div>
+        {/* Quiet Pledge */}
+        <div className="mt-12 pt-8 border-t border-white/[0.07] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-[13px] font-medium text-white">No-watermark pledge</p>
+            <p className="text-[12px] text-zinc-400 mt-1 max-w-xl leading-relaxed">
+              Every exported PDF, PNG, and HTML resume is unbranded and ready for recruiters — on free and paid plans alike.
+            </p>
           </div>
           <Link
             href="/register"
-            className="text-xs text-[#D49A6A] hover:underline font-mono shrink-0"
+            className="text-[12px] text-[#D49A6A] hover:text-[#F3D5B5] transition-colors shrink-0 inline-flex items-center gap-1"
           >
-            Start Free Forever →
+            <span>Start free</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       </section>
 
-      {/* FAQ */}
-      <section className="max-w-3xl mx-auto px-4 sm:px-6 py-16 border-t border-white/[0.06] w-full">
-        <div className="text-center mb-8">
-          <h2 className="text-2xl font-bold text-white">Frequently Asked Billing Questions</h2>
-          <p className="text-xs text-zinc-400 mt-1">Everything you need to know about plans and exports.</p>
-        </div>
+      {/* Hairline FAQ */}
+      <section className="border-t border-white/[0.07] w-full">
+        <div className="max-w-3xl mx-auto px-5 sm:px-6 py-20">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-zinc-500">Questions</p>
+          <h2 className="mt-3 font-display text-3xl sm:text-4xl text-white font-normal tracking-[-0.01em]">
+            Billing and exports.
+          </h2>
 
-        <div className="space-y-3">
-          {faqs.map((f, i) => (
-            <div key={i} className="p-4 rounded-xl border border-white/[0.06] bg-[#0d0f17]">
-              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <HelpCircle className="w-4 h-4 text-[#C88A58]" />
-                {f.q}
-              </h3>
-              <p className="text-xs text-zinc-400 mt-2 pl-6 leading-relaxed">
-                {f.a}
-              </p>
-            </div>
-          ))}
+          <div className="mt-10 border-t border-white/[0.07]">
+            {FAQS.map((faq, idx) => {
+              const isOpen = openFaqIdx === idx;
+              return (
+                <div key={faq.q} className="border-b border-white/[0.07]">
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                    className="w-full py-5 flex items-start justify-between gap-6 text-left cursor-pointer group"
+                    aria-expanded={isOpen}
+                  >
+                    <span className="text-[14px] font-medium text-zinc-100 group-hover:text-white transition-colors">
+                      {faq.q}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 shrink-0 mt-0.5 text-zinc-500 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180 text-[#C88A58]' : ''
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <p className="pb-5 pr-10 text-[13px] leading-relaxed text-zinc-400">
+                      {faq.a}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 

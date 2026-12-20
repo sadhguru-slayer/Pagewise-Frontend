@@ -7,13 +7,18 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
+        sans: ['var(--font-geist-sans)', 'system-ui', 'sans-serif'],
+        mono: ['var(--font-geist-mono)', 'ui-monospace', 'monospace'],
         display: ['var(--font-newsreader)', 'Georgia', 'serif'],
       },
       colors: {
-        accent: '#4ECDC4',
-        accentDark: '#3B9B95',
-        surface: '#0c0d12',
-        surfaceElevated: '#13151f',
+        canvas: '#090A0F',
+        surface: '#0C0E14',
+        surfaceElevated: '#11131A',
+        hairline: 'rgba(255, 255, 255, 0.07)',
+        accent: '#C88A58',
+        accentDark: '#B87A47',
+        accentSoft: '#D49A6A',
       },
     },
   },

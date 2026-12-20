@@ -1,22 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  Receipt,
-  Download,
-  Eye,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  RefreshCw,
-  Loader2,
-  ExternalLink,
-  ShieldCheck,
-  CreditCard,
-} from 'lucide-react';
+import { RefreshCw, Loader2, Receipt } from 'lucide-react';
 import { paymentsApi } from '@/lib/api';
+import { BUTTON_STYLES } from '@/lib/brand';
+import { StatusDot, EmptyState } from '@/components/workspace/Primitives';
 import InvoiceModal from './InvoiceModal';
-import toast from 'react-hot-toast';
 
 export default function BillingHistoryCard({ user, onUpgradeClick }) {
   const [orders, setOrders] = useState([]);
@@ -30,7 +19,6 @@ export default function BillingHistoryCard({ user, onUpgradeClick }) {
       setOrders(Array.isArray(data) ? data : []);
     } catch (err) {
       console.warn('Failed to load billing history:', err);
-      // Non-blocking toast
     } finally {
       setLoading(false);
     }
@@ -41,148 +29,121 @@ export default function BillingHistoryCard({ user, onUpgradeClick }) {
   }, [loadHistory]);
 
   return (
-    <div className="bg-[#0D0F17] border border-white/[0.08] rounded-xl p-6 space-y-5">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/[0.08]">
+    <div className="space-y-6">
+      <div className="flex items-end justify-between gap-4 pb-4 border-b border-white/[0.07]">
         <div>
-          <span className="text-[10px] font-mono uppercase tracking-wider text-[#C88A58] font-semibold">
-            Transaction Ledger
-          </span>
-          <h3 className="text-base font-bold text-white flex items-center gap-2 mt-0.5">
-            <Receipt className="w-4 h-4 text-[#C88A58]" />
-            <span>Purchases, Bills &amp; Invoices</span>
-          </h3>
-          <p className="text-xs text-zinc-400 mt-0.5">
-            View, download, and print official tax receipts for all your Resumo Studio purchases.
+          <h2 className="text-[13px] font-medium text-zinc-100">Invoices &amp; receipts</h2>
+          <p className="text-[12px] text-zinc-500 mt-0.5">
+            Printable tax receipts for PageWise Studio purchases.
           </p>
         </div>
 
         <button
+          type="button"
           onClick={loadHistory}
           disabled={loading}
-          className="self-start sm:self-auto px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-white border border-white/[0.08] text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+          className={`${BUTTON_STYLES.ghost} px-2.5 py-1.5 text-[12px] inline-flex items-center gap-1.5`}
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} strokeWidth={1.6} />
           <span>Refresh</span>
         </button>
       </div>
 
-      {/* Orders Table */}
       {loading ? (
-        <div className="py-12 flex flex-col items-center justify-center gap-2 text-zinc-500">
-          <Loader2 className="w-5 h-5 animate-spin text-[#C88A58]" />
-          <span className="text-xs font-mono">Loading purchase history...</span>
+        <div className="py-12 flex justify-center">
+          <Loader2 className="w-5 h-5 animate-spin text-zinc-500" />
         </div>
       ) : orders.length === 0 ? (
-        <div className="py-12 px-4 rounded-xl bg-[#090A0F] border border-white/[0.06] text-center space-y-3">
-          <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto text-[#C88A58]">
-            <CreditCard className="w-6 h-6" />
-          </div>
-          <div className="space-y-1">
-            <h4 className="text-sm font-semibold text-white">No Purchases Yet</h4>
-            <p className="text-xs text-zinc-400 max-w-md mx-auto">
-              You are currently on the free plan. When you upgrade to Pagewise Pro or buy a Wiser Day Pass, your official receipts and bills will appear here.
-            </p>
-          </div>
-          {onUpgradeClick && (
-            <button
-              onClick={onUpgradeClick}
-              className="mt-2 px-4 py-2 rounded-xl text-xs font-semibold text-zinc-950 bg-white hover:bg-zinc-200 transition-all shadow-sm cursor-pointer active:scale-[0.98]"
-            >
-              Explore Upgrades
-            </button>
-          )}
-        </div>
+        <EmptyState
+          icon={Receipt}
+          title="No invoices yet"
+          description="You're currently on the free plan. When you upgrade to PageWise Pro or purchase a Day Pass, your receipts will appear here."
+          action={
+            onUpgradeClick && (
+              <button
+                type="button"
+                onClick={onUpgradeClick}
+                className={`${BUTTON_STYLES.secondary} px-4 py-2 text-[12px]`}
+              >
+                Explore plans
+              </button>
+            )
+          }
+        />
       ) : (
-        <div className="rounded-xl border border-white/[0.08] overflow-hidden bg-[#090A0F]">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-[#111420] border-b border-white/[0.08] text-[10px] uppercase tracking-wider text-zinc-400 font-mono">
-                <tr>
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Invoice #</th>
-                  <th className="py-3 px-4">Plan / Service</th>
-                  <th className="py-3 px-4">Amount</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Payment Ref</th>
-                  <th className="py-3 px-4 text-right">Receipt</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.04] text-zinc-300">
-                {orders.map((o) => {
-                  const isPaid = o.status === 'paid';
-                  const isFailed = o.status === 'failed';
-                  const dateStr = o.created_at
-                    ? new Date(o.created_at).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'short',
-                        year: 'numeric',
-                      })
-                    : '—';
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-white/[0.07] text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-medium">
+                <th className="py-3 pr-4 font-medium">Date</th>
+                <th className="py-3 px-4 font-medium">Invoice</th>
+                <th className="py-3 px-4 font-medium">Plan</th>
+                <th className="py-3 px-4 font-medium text-right">Amount</th>
+                <th className="py-3 px-4 font-medium">Status</th>
+                <th className="py-3 px-4 font-medium">Reference</th>
+                <th className="py-3 pl-4 font-medium text-right">Receipt</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/[0.05]">
+              {orders.map((o) => {
+                const isPaid = o.status === 'paid';
+                const isFailed = o.status === 'failed';
+                const dateStr = o.created_at
+                  ? new Date(o.created_at).toLocaleDateString('en-IN', {
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                    })
+                  : '—';
 
-                  return (
-                    <tr key={o.id} className="hover:bg-white/[0.02] transition-colors">
-                      <td className="py-3 px-4 font-mono text-[11px] text-zinc-400 whitespace-nowrap">
-                        {dateStr}
-                      </td>
-                      <td className="py-3 px-4 font-mono font-semibold text-white">
-                        {o.invoice_number || `INV-${o.id}`}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="font-medium text-white">
-                          {o.plan_name || o.plan_type}
+                return (
+                  <tr key={o.id} className="hover:bg-white/[0.02] transition-colors">
+                    <td className="py-3.5 pr-4 font-mono tabular-nums text-[12px] text-zinc-400 whitespace-nowrap">
+                      {dateStr}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono tabular-nums text-[12px] text-white">
+                      {o.invoice_number || `INV-${o.id}`}
+                    </td>
+                    <td className="py-3.5 px-4 text-[13px] text-zinc-200">
+                      <span>{o.plan_name || o.plan_type}</span>
+                      {o.duration_days && (
+                        <span className="text-[11px] font-mono text-zinc-500 ml-1.5">
+                          {o.duration_days}d
                         </span>
-                        {o.duration_days && (
-                          <span className="text-[10px] font-mono text-zinc-500 ml-1.5">
-                            ({o.duration_days}d)
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3 px-4 font-mono font-bold text-white">
-                        ₹{Number(o.amount_inr || 0).toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
-                            isPaid
-                              ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                              : isFailed
-                              ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                              : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                          }`}
-                        >
-                          {isPaid ? (
-                            <CheckCircle2 className="w-3 h-3" />
-                          ) : isFailed ? (
-                            <XCircle className="w-3 h-3" />
-                          ) : (
-                            <Clock className="w-3 h-3" />
-                          )}
-                          <span>{o.status}</span>
-                        </span>
-                      </td>
-                      <td className="py-3 px-4 font-mono text-[11px] text-zinc-500 truncate max-w-[120px]" title={o.payment_id || o.order_id}>
-                        {o.payment_id || o.order_id || '—'}
-                      </td>
-                      <td className="py-3 px-4 text-right">
-                        <button
-                          onClick={() => setSelectedOrder(o)}
-                          className="px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-zinc-200 hover:text-white border border-white/[0.08] text-[11px] font-mono inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          <Eye className="w-3 h-3 text-amber-400" />
-                          <span>Invoice</span>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono tabular-nums text-[13px] text-white text-right">
+                      ₹{Number(o.amount_inr || 0).toLocaleString('en-IN')}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <StatusDot
+                        tone={isPaid ? 'success' : isFailed ? 'danger' : 'warning'}
+                        label={o.status ? o.status.charAt(0).toUpperCase() + o.status.slice(1) : 'Pending'}
+                      />
+                    </td>
+                    <td
+                      className="py-3.5 px-4 font-mono text-[11px] text-zinc-500 truncate max-w-[130px]"
+                      title={o.payment_id || o.order_id}
+                    >
+                      {o.payment_id || o.order_id || '—'}
+                    </td>
+                    <td className="py-3.5 pl-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedOrder(o)}
+                        className="text-[12px] text-zinc-300 hover:text-[#D49A6A] transition-colors cursor-pointer"
+                      >
+                        View
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
-      {/* Invoice Modal */}
       {selectedOrder && (
         <InvoiceModal
           isOpen={Boolean(selectedOrder)}

@@ -6,14 +6,14 @@ import { Minimize2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 const inputClass =
-  "h-8 bg-[#141821] border border-white/[0.08] text-zinc-100 rounded-lg px-2.5 text-xs w-full focus:outline-none focus:border-[#C88A58]/60 transition-colors";
+  "h-8 bg-[#090A0F] border border-white/[0.09] text-zinc-100 rounded-lg px-2.5 text-[12px] w-full focus:outline-none focus:border-[#C88A58]/70 transition-colors";
 
-const labelClass = "text-[10.5px] text-zinc-400";
+const labelClass = "text-[11px] text-zinc-400";
 
-const sectionClass = "rounded-xl bg-[#141821]/60 border border-white/[0.07] p-3 space-y-2.5";
+const sectionClass = "pb-5 border-b border-white/[0.07] last:border-b-0 space-y-2.5";
 
 const sectionTitleClass =
-  "text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-medium";
+  "text-[10px] uppercase tracking-[0.14em] text-zinc-500 font-medium";
 
 export default function PageSettingsEditor() {
   const settings = useResumeStore((s) => s.settings);
@@ -44,10 +44,10 @@ export default function PageSettingsEditor() {
         <button
           type="button"
           onClick={handleApplyCompactPreset}
-          className="w-full h-8 px-3 rounded-lg bg-[#C88A58]/15 hover:bg-[#C88A58]/25 text-[#D49A6A] border border-[#C88A58]/30 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          className="w-full h-8 px-3 rounded-lg bg-transparent hover:bg-white/[0.04] text-zinc-200 border border-white/[0.10] text-[12px] font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
         >
-          <Minimize2 className="w-3.5 h-3.5" />
-          <span>Apply Compact Preset</span>
+          <Minimize2 className="w-3.5 h-3.5 text-zinc-400" strokeWidth={1.6} />
+          <span>Apply compact preset</span>
         </button>
       </div>
 

@@ -570,9 +570,9 @@ export default function WiserAnalysisPanel({ onClose, isLocked = false }) {
                     <button
                       type="button"
                       onClick={handleApplyAllSafe}
-                      className="h-7 px-2.5 rounded-md bg-emerald-600/90 hover:bg-emerald-500 text-white text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
+                      className="h-7 px-3 rounded-md bg-white hover:bg-zinc-200 text-zinc-950 text-[11px] font-medium flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
-                      <Check className="w-3 h-3 stroke-[2.5]" />
+                      <Check className="w-3 h-3 stroke-[2.2]" />
                       <span>Apply safe ({safePendingProposals.length})</span>
                     </button>
                   )}

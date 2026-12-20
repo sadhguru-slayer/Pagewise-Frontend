@@ -154,7 +154,7 @@ export default function ObjectInlineEditBar({
 
   return (
     <div
-      className="rounded-xl bg-[#141821] border border-[#C88A58]/40 p-2.5 space-y-2.5 text-xs mb-2"
+      className="rounded-lg bg-[#0C0E14] border border-[#C88A58]/40 p-2.5 space-y-2.5 text-xs mb-2"
       onClick={(e) => e.stopPropagation()}
     >
       {/* Input Row */}
@@ -243,9 +243,9 @@ export default function ObjectInlineEditBar({
               <button
                 type="button"
                 onClick={acceptAllPending}
-                className="h-6 px-2 rounded-md bg-emerald-600/90 hover:bg-emerald-500 text-white text-[10px] font-medium flex items-center gap-1 cursor-pointer"
+                className="h-6 px-2.5 rounded-md bg-white hover:bg-zinc-200 text-zinc-950 text-[10px] font-medium flex items-center gap-1 cursor-pointer transition-colors"
               >
-                <Check className="w-3 h-3 stroke-[2.5]" />
+                <Check className="w-3 h-3 stroke-[2.2]" />
                 <span>Accept all ({totalPending})</span>
               </button>
             </div>

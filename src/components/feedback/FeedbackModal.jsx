@@ -2,29 +2,17 @@
 
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import {
-  X,
-  MessageSquare,
-  Star,
-  Loader2,
-  CheckCircle2,
-  Send,
-  AlertCircle,
-  Target, Award,
-  Bug,
-  Lightbulb,
-  HelpCircle,
-} from 'lucide-react';
+import { X, Star, Loader2, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { feedbackApi } from '@/lib/api';
-import { BRAND_CONFIG } from '@/lib/brand';
+import { BUTTON_STYLES } from '@/lib/brand';
 
 const CATEGORIES = [
-  { id: 'pilot_feedback', label: 'Pilot Feedback', icon: Award },
-  { id: 'bug', label: 'Bug Report', icon: Bug },
-  { id: 'feature_request', label: 'Idea / Feature', icon: Lightbulb },
-  { id: 'wiser_ai', label: 'Wiser AI', icon: Target },
-  { id: 'general', label: 'General', icon: HelpCircle },
+  { id: 'pilot_feedback', label: 'Pilot' },
+  { id: 'bug', label: 'Bug' },
+  { id: 'feature_request', label: 'Idea' },
+  { id: 'wiser_ai', label: 'Wiser AI' },
+  { id: 'general', label: 'General' },
 ];
 
 export default function FeedbackModal({
@@ -39,7 +27,6 @@ export default function FeedbackModal({
   const [hoverRating, setHoverRating] = useState(0);
   const [title, setTitle] = useState('');
   const [message, setMessage] = useState('');
-  const [email, setEmail] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
@@ -90,7 +77,10 @@ export default function FeedbackModal({
         ...contextMetadata,
         path: typeof window !== 'undefined' ? window.location.pathname : '',
         referrer: typeof document !== 'undefined' ? document.referrer : '',
-        screen: typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : '',
+        screen:
+          typeof window !== 'undefined'
+            ? `${window.innerWidth}x${window.innerHeight}`
+            : '',
         timestamp: new Date().toISOString(),
       };
 
@@ -99,16 +89,14 @@ export default function FeedbackModal({
         rating: rating > 0 ? rating : null,
         title: title.trim() || null,
         message: message.trim(),
-        email: email.trim() || null,
+        email: null,
         metadata_json: metadata,
         website_hp: honeypot || null,
       });
 
       setIsSuccess(true);
-      toast.success('Thank you! Your feedback has been received.');
-      setTimeout(() => {
-        onClose();
-      }, 1600);
+      toast.success('Feedback received — thank you.');
+      setTimeout(() => onClose(), 1400);
     } catch (err) {
       toast.error(err.message || 'Failed to submit feedback');
     } finally {
@@ -120,214 +108,184 @@ export default function FeedbackModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div
-        className="relative w-full max-w-lg rounded-2xl p-6 sm:p-7 shadow-2xl border border-white/[0.08] text-[#EDEDF2] transition-all"
-        style={{
-          background: '#13151B',
-          boxShadow: '0 25px 60px -15px rgba(0,0,0,0.8), 0 0 40px rgba(200, 138, 88, 0.05)',
-        }}
-      >
-        {/* Close Button */}
+      <div className="relative w-full max-w-md bg-[#0C0E14] border border-white/[0.09] rounded-xl shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] overflow-hidden text-[#EDEDF2]">
         <button
+          type="button"
           onClick={onClose}
           disabled={isSubmitting}
-          className="absolute top-5 right-5 p-1.5 rounded-lg text-[#7E869B] hover:text-white hover:bg-white/[0.06] transition cursor-pointer"
-          aria-label="Close"
+          className="absolute top-5 right-5 p-1 text-zinc-500 hover:text-white rounded-md hover:bg-white/[0.04] transition-colors cursor-pointer"
+          aria-label="Close feedback"
         >
-          <X className="w-4 h-4" />
+          <X className="w-4 h-4" strokeWidth={1.6} />
         </button>
 
         {isSuccess ? (
-          <div className="py-8 text-center space-y-3">
-            <div className="w-12 h-12 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 mx-auto flex items-center justify-center">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-            <h3 className="text-lg font-bold text-white tracking-tight">Feedback Submitted!</h3>
-            <p className="text-xs text-[#8E94A5] max-w-sm mx-auto">
-              Your feedback goes directly to our core engineering team. Thank you for helping build PageWise!
+          <div className="px-6 py-12 text-center space-y-2.5">
+            <CheckCircle2 className="w-6 h-6 text-emerald-400 mx-auto" strokeWidth={1.6} />
+            <h3 className="font-display text-2xl font-normal text-white">Thank you</h3>
+            <p className="text-[13px] text-zinc-400 max-w-xs mx-auto leading-relaxed">
+              Your note went straight to the team building PageWise.
             </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Header */}
-            <div>
-              <div className="flex items-center gap-2">
-                <span
-                  className="w-2 h-2 rounded-full"
-                  style={{ background: BRAND_CONFIG.colors.primary }}
-                />
-                <span className="text-[11px] font-mono uppercase tracking-wider text-[#D49A6A] font-bold">
-                  In-House Feedback
-                </span>
-              </div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-1">
-                Share your Experience
+          <form onSubmit={handleSubmit}>
+            <div className="px-6 pt-6 pb-4 border-b border-white/[0.07]">
+              <h2 className="font-display text-[22px] font-normal text-white tracking-[-0.01em]">
+                Share feedback
               </h2>
-              <p className="text-xs text-[#8E94A5] mt-0.5">
-                Spot a bug, layout issue, or have a suggestion? We read every submission.
+              <p className="text-[12px] text-zinc-400 mt-1">
+                Found a layout quirk, bug, or idea? We read every note.
               </p>
             </div>
 
-            {/* Category Pills */}
-            <div>
-              <label className="text-[11px] font-semibold text-[#8E94A5] uppercase tracking-wider block mb-2">
-                Feedback Type
-              </label>
-              <div className="flex flex-wrap gap-1.5">
-                {CATEGORIES.map((cat) => {
-                  const Icon = cat.icon;
-                  const isSelected = category === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setCategory(cat.id)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer border ${
-                        isSelected
-                          ? 'border-[#C88A58]/50 text-white shadow-sm'
-                          : 'border-white/[0.06] text-[#8E94A5] hover:text-[#EDEDF2] hover:bg-white/[0.03]'
-                      }`}
-                      style={{
-                        background: isSelected ? 'rgba(200, 138, 88, 0.15)' : 'rgba(255, 255, 255, 0.02)',
-                        borderColor: isSelected ? '#C88A58' : undefined,
-                      }}
-                    >
-                      <Icon className="w-3.5 h-3.5" style={{ color: isSelected ? '#D49A6A' : undefined }} />
-                      <span>{cat.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Rating Stars (Optional) */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-semibold text-[#8E94A5] uppercase tracking-wider">
-                  Satisfaction (Optional)
+            <div className="px-6 py-5 space-y-5">
+              {/* Quiet text chips */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-[0.14em] text-zinc-500 mb-2">
+                  Topic
                 </label>
-                {rating > 0 && (
-                  <span className="text-[11px] font-mono text-[#D49A6A]">
-                    {rating} / 5 stars
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => {
-                  const active = (hoverRating || rating) >= star;
-                  return (
-                    <button
-                      key={star}
-                      type="button"
-                      onClick={() => setRating(star === rating ? 0 : star)}
-                      onMouseEnter={() => setHoverRating(star)}
-                      onMouseLeave={() => setHoverRating(0)}
-                      className="p-1 text-zinc-600 hover:text-amber-400 transition cursor-pointer"
-                      aria-label={`${star} star`}
-                    >
-                      <Star
-                        className={`w-5 h-5 transition-colors ${
-                          active ? 'text-amber-400 fill-amber-400' : 'text-zinc-600'
+                <div className="flex flex-wrap gap-1.5">
+                  {CATEGORIES.map((cat) => {
+                    const isSelected = category === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setCategory(cat.id)}
+                        className={`px-3 py-1 rounded-md text-[12px] transition-colors cursor-pointer border ${
+                          isSelected
+                            ? 'bg-white/[0.07] text-white border-[#C88A58]/60 font-medium'
+                            : 'bg-transparent text-zinc-400 border-white/[0.08] hover:text-zinc-200 hover:border-white/[0.15]'
                         }`}
-                      />
-                    </button>
-                  );
-                })}
+                      >
+                        {cat.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            {/* Title / Subject */}
-            <div>
-              <label className="text-[11px] font-semibold text-[#8E94A5] uppercase tracking-wider block mb-1">
-                Topic or Subject <span className="text-zinc-500 font-normal lowercase">(optional)</span>
-              </label>
-              <input
-                type="text"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Export page margins, ATS keyword suggestions..."
-                maxLength={120}
-                className="w-full px-3.5 py-2 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#C88A58] transition"
-              />
-            </div>
+              {/* Optional Rating */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                    Experience (optional)
+                  </label>
+                  {rating > 0 && (
+                    <span className="text-[11px] font-mono tabular-nums text-[#D49A6A]">
+                      {rating} / 5
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1">
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const active = (hoverRating || rating) >= star;
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setRating(star === rating ? 0 : star)}
+                        onMouseEnter={() => setHoverRating(star)}
+                        onMouseLeave={() => setHoverRating(0)}
+                        className="p-0.5 cursor-pointer transition-colors"
+                        aria-label={`${star} star`}
+                      >
+                        <Star
+                          className={`w-4 h-4 transition-colors ${
+                            active
+                              ? 'text-[#C88A58] fill-[#C88A58]'
+                              : 'text-zinc-600 hover:text-zinc-400'
+                          }`}
+                          strokeWidth={1.6}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-            {/* Message Area */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-semibold text-[#8E94A5] uppercase tracking-wider">
-                  Details <span className="text-rose-400">*</span>
+              {/* Subject */}
+              <div>
+                <label className="block text-[10px] uppercase tracking-[0.14em] text-zinc-500 mb-1.5">
+                  Subject (optional)
                 </label>
-                <span className="text-[10px] font-mono text-zinc-500">
-                  {message.length} / 5000
-                </span>
+                <input
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Export margins, ATS match..."
+                  maxLength={120}
+                  className="w-full px-3 py-2 rounded-lg bg-[#090A0F] border border-white/[0.10] text-[13px] text-white placeholder-zinc-600 focus:outline-none focus:border-[#C88A58]/70 transition-colors"
+                />
               </div>
-              <textarea
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                placeholder="What worked? What broke? What would make this 10x better for your job hunt?"
-                rows={4}
-                required
-                maxLength={5000}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/[0.08] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#C88A58] transition resize-none leading-relaxed"
-              />
-            </div>
 
-            {/* Hidden Honeypot Field (Spam Resistance) */}
-            <div
-              style={{
-                position: 'absolute',
-                left: '-9999px',
-                top: '-9999px',
-                opacity: 0,
-                pointerEvents: 'none',
-              }}
-              aria-hidden="true"
-              tabIndex={-1}
-            >
-              <label htmlFor="website_hp">Leave empty</label>
-              <input
-                type="text"
-                id="website_hp"
-                name="website_hp"
-                value={honeypot}
-                onChange={(e) => setHoneypot(e.target.value)}
+              {/* Message */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+                    Details
+                  </label>
+                  <span className="text-[10px] font-mono tabular-nums text-zinc-600">
+                    {message.length} / 5000
+                  </span>
+                </div>
+                <textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Tell us what worked, what broke, or what felt awkward."
+                  rows={4}
+                  required
+                  maxLength={5000}
+                  className="w-full px-3 py-2 rounded-lg bg-[#090A0F] border border-white/[0.10] text-[13px] text-white placeholder-zinc-600 focus:outline-none focus:border-[#C88A58]/70 transition-colors resize-none leading-relaxed"
+                />
+              </div>
+
+              {/* Honeypot */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: '-9999px',
+                  top: '-9999px',
+                  opacity: 0,
+                  pointerEvents: 'none',
+                }}
+                aria-hidden="true"
                 tabIndex={-1}
-                autoComplete="off"
-              />
+              >
+                <label htmlFor="website_hp">Leave empty</label>
+                <input
+                  type="text"
+                  id="website_hp"
+                  name="website_hp"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </div>
             </div>
 
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-2.5 pt-2">
+            <div className="px-6 py-4 border-t border-white/[0.07] flex items-center justify-end gap-2.5">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-[#8E94A5] hover:text-white hover:bg-white/[0.04] transition cursor-pointer"
+                className={`${BUTTON_STYLES.ghost} px-3.5 py-2 text-[12px]`}
               >
                 Cancel
               </button>
-
               <button
                 type="submit"
                 disabled={isSubmitting || message.trim().length < 5}
-                className="flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold bg-white text-zinc-950 hover:bg-zinc-100 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-[0.98]"
+                className={`${BUTTON_STYLES.primary} px-4 py-2 text-[12px] inline-flex items-center gap-1.5`}
               >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>Submitting...</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Send Feedback</span>
-                  </>
-                )}
+                {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>{isSubmitting ? 'Sending…' : 'Send feedback'}</span>
               </button>
             </div>
           </form>

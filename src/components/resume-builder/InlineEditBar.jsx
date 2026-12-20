@@ -128,7 +128,7 @@ export default function InlineEditBar({
 
   return (
     <div
-      className={`rounded-xl bg-[#141821] border border-[#C88A58]/40 shadow-[0_12px_32px_rgba(0,0,0,0.55)] p-2.5 space-y-2 text-xs font-sans ${className}`}
+      className={`rounded-lg bg-[#0C0E14] border border-[#C88A58]/40 p-2.5 space-y-2 text-xs font-sans ${className}`}
       onClick={(e) => e.stopPropagation()}
     >
       {/* Top command row */}
@@ -239,9 +239,9 @@ export default function InlineEditBar({
             <button
               type="button"
               onClick={() => onAccept?.(preview.edited)}
-              className="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[10.5px] font-medium flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-md bg-white hover:bg-zinc-200 text-zinc-950 text-[10.5px] font-medium flex items-center gap-1 cursor-pointer transition-colors"
             >
-              <Check className="w-3 h-3 stroke-[2.5]" />
+              <Check className="w-3 h-3 stroke-[2.2]" />
               <span>Accept (Enter)</span>
             </button>
           </div>

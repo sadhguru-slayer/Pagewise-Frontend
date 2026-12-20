@@ -176,7 +176,7 @@ export default function ResumePreview({ onSelectSection, onSelectHeader }) {
         }}
         id="preview-header"
         className={`resume-header group relative rounded-sm ${
-          activeSectionId === 'header' ? 'active-section ring-2 ring-blue-500 bg-blue-50/15' : ''
+          activeSectionId === 'header' ? 'active-section ring-1 ring-[#C88A58]/70 bg-[#C88A58]/[0.04]' : ''
         }`}
         style={{
           textAlign: header?.alignment ?? 'center',
@@ -278,10 +278,10 @@ export default function ResumePreview({ onSelectSection, onSelectHeader }) {
               }}
               id={`preview-section-${section.id}`}
               className={`section-container group relative rounded-sm ${
-                isCurrentActive ? 'active-section ring-2 ring-blue-500 bg-blue-50/15' : ''
+                isCurrentActive ? 'active-section ring-1 ring-[#C88A58]/70 bg-[#C88A58]/[0.04]' : ''
               } ${
                 highlightedSectionId && highlightedSectionId === section.id && !isCurrentActive
-                  ? 'ring-2 ring-[#C88A58]/70 bg-[#C88A58]/[0.04]'
+                  ? 'ring-1 ring-[#C88A58]/50 bg-[#C88A58]/[0.03]'
                   : ''
               }`}
               style={{

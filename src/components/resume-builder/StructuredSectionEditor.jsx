@@ -453,13 +453,13 @@ function TextEditorLinks({ links = [], onChange }) {
           {links.map((link, idx) => (
             <span
               key={idx}
-              className="inline-flex items-center gap-1.5 text-xs text-blue-400 group"
+              className="inline-flex items-center gap-1.5 text-xs text-[#D49A6A] group"
             >
               <a
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline hover:text-blue-300 transition-colors"
+                className="underline hover:text-[#F3D5B5] transition-colors"
               >
                 {link.label || link.url}
               </a>
@@ -492,7 +492,7 @@ function TextEditorLinks({ links = [], onChange }) {
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             placeholder="Label (optional)"
-            className="w-1/3 bg-transparent border-b border-zinc-700 focus:border-blue-500 outline-none px-1 py-1 text-xs text-zinc-100 placeholder:text-zinc-500"
+            className="w-1/3 bg-transparent border-b border-zinc-700 focus:border-[#C88A58]/70 outline-none px-1 py-1 text-xs text-zinc-100 placeholder:text-zinc-500"
           />
           <input
             type="url"
@@ -505,13 +505,13 @@ function TextEditorLinks({ links = [], onChange }) {
               }
             }}
             placeholder="Paste link... (e.g. https://...)"
-            className="flex-1 bg-transparent border-b border-zinc-700 focus:border-blue-500 outline-none px-1 py-1 text-xs text-zinc-100 placeholder:text-zinc-500"
+            className="flex-1 bg-transparent border-b border-zinc-700 focus:border-[#C88A58]/70 outline-none px-1 py-1 text-xs text-zinc-100 placeholder:text-zinc-500"
           />
           <button
             type="button"
             onClick={handleSaveLink}
             disabled={!url.trim()}
-            className="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold disabled:opacity-40 transition-colors cursor-pointer shrink-0"
+            className="px-2.5 py-1 rounded-md bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-medium disabled:opacity-40 transition-colors cursor-pointer shrink-0"
           >
             Add
           </button>
@@ -896,7 +896,7 @@ export default function StructuredSectionEditor({ onCollapse }) {
           el.focus();
         }
       }, 60);
-      toast('Target bullet located & highlighted', { icon: '🎯' });
+      toast('Target bullet located & highlighted');
     } else {
       toast.error('Could not locate original bullet in this section.');
     }
@@ -1121,17 +1121,17 @@ export default function StructuredSectionEditor({ onCollapse }) {
             type="text"
             value={section.title || ''}
             onChange={(e) => renameSection(activeSectionId, e.target.value)}
-            className="bg-zinc-800/60 hover:bg-zinc-800 focus:bg-zinc-900 border border-zinc-700/60 focus:border-blue-500 rounded px-2 py-0.5 text-xs font-bold text-white focus:outline-none transition-colors w-full max-w-[180px]"
+            className="bg-transparent hover:bg-white/[0.04] focus:bg-[#090A0F] border border-transparent focus:border-[#C88A58]/70 rounded-md px-2 py-0.5 text-[12px] font-medium text-white focus:outline-none transition-colors w-full max-w-[180px]"
             placeholder="Section Title"
             title="Edit Section Heading Name"
           />
         </div>
 
         {/* Heading Style Quick Controls */}
-        <div className="flex items-center gap-1 bg-zinc-900/90 border border-zinc-800 rounded-lg p-0.5 text-xs">
+        <div className="flex items-center gap-1 bg-[#090A0F] border border-white/[0.08] rounded-lg p-0.5 text-xs">
           {/* Heading Font Size */}
           <div className="flex items-center gap-0.5 px-1.5 py-0.5" title="Section Heading Font Size">
-            <Type className="w-3 h-3 text-zinc-400 shrink-0" />
+            <Type className="w-3 h-3 text-zinc-500 shrink-0" />
             <input
               type="number"
               min={7}
@@ -1144,14 +1144,14 @@ export default function StructuredSectionEditor({ onCollapse }) {
             <span className="text-[9px] text-zinc-500 font-mono">pt</span>
           </div>
 
-          <div className="w-px h-3.5 bg-zinc-800" />
+          <div className="w-px h-3.5 bg-white/[0.08]" />
 
           {/* Heading Bold */}
           <button
             type="button"
             onClick={() => updateSectionSettings(activeSectionId, { headingBold: section.headingBold === false })}
             className={`p-1 rounded transition-colors cursor-pointer ${
-              section.headingBold !== false ? 'bg-blue-600/30 text-blue-300 font-bold' : 'text-zinc-400 hover:text-white'
+              section.headingBold !== false ? 'bg-white/[0.12] text-white' : 'text-zinc-500 hover:text-zinc-200'
             }`}
             title="Bold Section Heading"
           >
@@ -1163,21 +1163,21 @@ export default function StructuredSectionEditor({ onCollapse }) {
             type="button"
             onClick={() => updateSectionSettings(activeSectionId, { headingUnderline: !section.headingUnderline })}
             className={`p-1 rounded transition-colors cursor-pointer ${
-              section.headingUnderline ? 'bg-blue-600/30 text-blue-300' : 'text-zinc-400 hover:text-white'
+              section.headingUnderline ? 'bg-white/[0.12] text-white' : 'text-zinc-500 hover:text-zinc-200'
             }`}
             title="Underline Section Heading"
           >
             <UnderlineIcon className="w-3 h-3" />
           </button>
 
-          <div className="w-px h-3.5 bg-zinc-800" />
+          <div className="w-px h-3.5 bg-white/[0.08]" />
 
           {/* Heading Alignment */}
           <button
             type="button"
             onClick={() => updateSectionSettings(activeSectionId, { headingAlign: 'left' })}
             className={`p-1 rounded transition-colors cursor-pointer ${
-              !section.headingAlign || section.headingAlign === 'left' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-white'
+              !section.headingAlign || section.headingAlign === 'left' ? 'bg-white/[0.12] text-white' : 'text-zinc-500 hover:text-zinc-200'
             }`}
             title="Align Heading Left"
           >
@@ -1187,7 +1187,7 @@ export default function StructuredSectionEditor({ onCollapse }) {
             type="button"
             onClick={() => updateSectionSettings(activeSectionId, { headingAlign: 'center' })}
             className={`p-1 rounded transition-colors cursor-pointer ${
-              section.headingAlign === 'center' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-white'
+              section.headingAlign === 'center' ? 'bg-white/[0.12] text-white' : 'text-zinc-500 hover:text-zinc-200'
             }`}
             title="Align Heading Center"
           >
@@ -1197,14 +1197,14 @@ export default function StructuredSectionEditor({ onCollapse }) {
             type="button"
             onClick={() => updateSectionSettings(activeSectionId, { headingAlign: 'right' })}
             className={`p-1 rounded transition-colors cursor-pointer ${
-              section.headingAlign === 'right' ? 'bg-zinc-700 text-white' : 'text-zinc-400 hover:text-white'
+              section.headingAlign === 'right' ? 'bg-white/[0.12] text-white' : 'text-zinc-500 hover:text-zinc-200'
             }`}
             title="Align Heading Right"
           >
             <AlignRight className="w-3 h-3" />
           </button>
 
-          <div className="w-px h-3.5 bg-zinc-800" />
+          <div className="w-px h-3.5 bg-white/[0.08]" />
 
           {/* Line below heading toggle */}
           <button
@@ -1212,8 +1212,8 @@ export default function StructuredSectionEditor({ onCollapse }) {
             onClick={() => updateSectionSettings(activeSectionId, { showDividerAfterHeading: !section.showDividerAfterHeading })}
             className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer flex items-center gap-1 ${
               section.showDividerAfterHeading
-                ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40'
-                : 'text-zinc-400 hover:text-white'
+                ? 'bg-white/[0.10] text-white border border-[#C88A58]/50'
+                : 'text-zinc-500 hover:text-zinc-200'
             }`}
             title="Toggle Horizontal Line Below Heading"
           >
@@ -1239,8 +1239,8 @@ export default function StructuredSectionEditor({ onCollapse }) {
             }}
             className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer flex items-center gap-1 ${
               section.dividerAfter
-                ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40'
-                : 'text-zinc-400 hover:text-white'
+                ? 'bg-white/[0.10] text-white border border-[#C88A58]/50'
+                : 'text-zinc-500 hover:text-zinc-200'
             }`}
             title="Toggle Horizontal Line After Entire Section"
           >
@@ -1363,7 +1363,7 @@ export default function StructuredSectionEditor({ onCollapse }) {
                       type="checkbox"
                       checked={Boolean(item.current)}
                       onChange={(e) => handleUpdateItem(item.id, { current: e.target.checked })}
-                      className="rounded border-zinc-700 bg-zinc-900 text-blue-600 focus:ring-0"
+                      className="rounded border-zinc-700 bg-zinc-900 accent-[#C88A58] focus:ring-0"
                     />
                     <span>Currently working here</span>
                   </label>
@@ -1461,7 +1461,7 @@ export default function StructuredSectionEditor({ onCollapse }) {
             <button
               type="button"
               onClick={handleAddItem}
-              className="mt-6 py-2 px-3 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors cursor-pointer flex items-center gap-1.5"
+              className="mt-6 py-2 px-3 text-xs font-medium text-[#D49A6A] hover:text-[#F3D5B5] transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Add another position</span>
@@ -1553,7 +1553,7 @@ export default function StructuredSectionEditor({ onCollapse }) {
             <button
               type="button"
               onClick={handleAddItem}
-              className="mt-6 py-2 px-3 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors cursor-pointer flex items-center gap-1.5"
+              className="mt-6 py-2 px-3 text-xs font-medium text-[#D49A6A] hover:text-[#F3D5B5] transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Add another degree</span>
@@ -1661,7 +1661,7 @@ export default function StructuredSectionEditor({ onCollapse }) {
             <button
               type="button"
               onClick={handleAddItem}
-              className="mt-6 py-2 px-3 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors cursor-pointer flex items-center gap-1.5"
+              className="mt-6 py-2 px-3 text-xs font-medium text-[#D49A6A] hover:text-[#F3D5B5] transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Add another project</span>
@@ -1734,7 +1734,7 @@ export default function StructuredSectionEditor({ onCollapse }) {
             <button
               type="button"
               onClick={handleAddItem}
-              className="mt-6 py-2 px-3 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors cursor-pointer flex items-center gap-1.5"
+              className="mt-6 py-2 px-3 text-xs font-medium text-[#D49A6A] hover:text-[#F3D5B5] transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Add another skill category</span>
@@ -1866,7 +1866,7 @@ export default function StructuredSectionEditor({ onCollapse }) {
             <button
               type="button"
               onClick={handleAddItem}
-              className="mt-6 py-2 px-3 text-xs font-semibold text-blue-400 hover:text-blue-300 transition-colors cursor-pointer flex items-center gap-1.5"
+              className="mt-6 py-2 px-3 text-xs font-medium text-[#D49A6A] hover:text-[#F3D5B5] transition-colors cursor-pointer flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Add another certification</span>

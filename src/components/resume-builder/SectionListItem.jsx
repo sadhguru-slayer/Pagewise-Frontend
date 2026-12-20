@@ -93,15 +93,21 @@ export default function SectionListItem({
       style={style}
       onClick={() => !isEditing && onSelect?.(section.id)}
       className={`
-        group relative flex items-center gap-2 px-2 py-2 rounded-lg cursor-pointer
-        border transition-all select-none
+        group relative flex items-center gap-2 px-2.5 py-1.5 rounded-md cursor-pointer
+        transition-colors select-none
         ${
           isActive
-            ? "bg-[#C88A58]/15 border-l-2 border-l-[#C88A58] border-white/10 shadow-sm"
-            : "bg-transparent border-l-2 border-l-transparent border-transparent hover:bg-white/[0.04] hover:border-white/10"
+            ? "bg-white/[0.05] text-white font-medium"
+            : "bg-transparent hover:bg-white/[0.03] text-zinc-400"
         }
       `}
     >
+      {isActive && (
+        <span
+          className="absolute left-0 top-1.5 bottom-1.5 w-[2px] bg-[#C88A58] rounded-full"
+          aria-hidden="true"
+        />
+      )}
       <button
         {...attributes}
         {...listeners}
@@ -110,14 +116,14 @@ export default function SectionListItem({
         tabIndex={-1}
         title="Drag to reorder"
       >
-        <GripVertical size={15} />
+        <GripVertical size={14} strokeWidth={1.6} />
       </button>
 
       <div className="flex-1 min-w-0" onDoubleClick={handleDoubleClick}>
         {isEditing ? (
           <input
             ref={inputRef}
-            className="bg-[#1a1d28] border border-accent/50 text-white rounded px-1.5 py-0.5 text-sm w-full focus:outline-none focus:border-accent"
+            className="bg-[#090A0F] border border-[#C88A58]/60 text-white rounded px-1.5 py-0.5 text-[13px] w-full focus:outline-none"
             value={draftName}
             onChange={(e) => setDraftName(e.target.value)}
             onBlur={commitRename}
@@ -126,9 +132,9 @@ export default function SectionListItem({
           />
         ) : (
           <span
-            className={`text-sm truncate block transition-colors ${
+            className={`text-[13px] truncate block transition-colors ${
               isHidden
-                ? "text-zinc-500 line-through"
+                ? "text-zinc-600 line-through"
                 : isActive
                 ? "text-white"
                 : "text-zinc-300"
